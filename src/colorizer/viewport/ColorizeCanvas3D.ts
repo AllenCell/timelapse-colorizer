@@ -209,24 +209,29 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
 
   /**
    * Returns a new color map for colorization, based on the current feature
-   * type, with opacity applied.
+   * type.
    */
   private getColorizeColorRamp(params: RenderCanvasStateParams, isCategorical: boolean): ColorRamp {
-    const areChannelsVisible = areAnyChannelsVisible(params.channelSettings);
-    const isSegmentationVisible = params.showSegmentations;
+    return isCategorical ? params.categoricalPaletteRamp : params.colorRamp;
+  }
 
+  private getOpacity(): number {
+    if (!this.params) {
+      return 100;
+    }
+    const areChannelsVisible = areAnyChannelsVisible(this.params.channelSettings);
+    const isSegmentationVisible = this.params.showSegmentations;
     let opacity: number;
     if (areChannelsVisible) {
       if (isSegmentationVisible) {
-        opacity = params.objectOpacity;
+        opacity = this.params.objectOpacity;
       } else {
         opacity = 0;
       }
     } else {
       opacity = 100;
     }
-    const ramp = isCategorical ? params.categoricalPaletteRamp : params.colorRamp;
-    return ramp.multiply(opacity / 100);
+    return opacity / 100;
   }
 
   private configureColorizeFeature(volume: Volume, channelIndex: number): void {
@@ -271,6 +276,9 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
           hideOutOfRange: this.params.outOfRangeDrawSettings.mode === DrawMode.HIDE,
           frameToGlobalIdLookup: dataset.frameToGlobalIdLookup ?? new Map(),
         };
+        this.view3d.setVolumeChannelOptions(this.volume, channelIndex, {
+          opacity: this.getOpacity(),
+        });
         this.view3d.setChannelColorizeFeature(volume, channelIndex, feature);
       }
     }
@@ -428,14 +436,15 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
       const settings = channelSettings[backdropIdx];
       const channelIndex = backdropIndexToChannelIndex[backdropIdx];
       const colorArr: [number, number, number] = [
-        settings.color.r * 255 * settings.opacity,
-        settings.color.g * 255 * settings.opacity,
-        settings.color.b * 255 * settings.opacity,
+        settings.color.r * 255,
+        settings.color.g * 255,
+        settings.color.b * 255,
       ];
       this.view3d.setVolumeChannelOptions(volume, channelIndex, {
         enabled: settings.visible,
         color: colorArr,
         isosurfaceEnabled: false,
+        opacity: settings.opacity,
       });
       const histogram = volume.getHistogram(channelIndex);
       let min = settings.min;

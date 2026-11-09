@@ -214,7 +214,7 @@ export default function ObjectSettings(): ReactElement {
           id={ObjectSettingsHtmlIds.OBJECT_OPACITY_SLIDER}
           value={objectOpacity}
           onChange={setObjectOpacity}
-          disabled={!showSegmentations}
+          disabled={false}
           sliderWidth={"220px"}
         />
       </SettingsContainer>
