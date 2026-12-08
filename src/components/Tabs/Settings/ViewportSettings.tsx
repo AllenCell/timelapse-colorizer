@@ -1,8 +1,10 @@
 import { Checkbox, Tooltip } from "antd";
+import type { PresetsItem } from "antd/es/color-picker/interface";
 import React, { type ReactElement } from "react";
 
 import { ViewMode } from "src/colorizer/types";
 import DropdownWithColorPicker from "src/components/Dropdowns/DropdownWithColorPicker";
+import type { SelectItem } from "src/components/Dropdowns/types";
 import { SettingsContainer, SettingsItem } from "src/components/SettingsContainer";
 import ToggleCollapse from "src/components/ToggleCollapse";
 import { useViewerStateStore } from "src/state";
@@ -19,11 +21,11 @@ const enum ViewportSettingsHtmlIds {
 
 const AUTO_BACKGROUND_COLOR = "auto";
 const CUSTOM_BACKGROUND_COLOR = "custom";
-const BACKGROUND_COLOR_ITEMS = [
+const BACKGROUND_COLOR_ITEMS: SelectItem<string>[] = [
   { value: AUTO_BACKGROUND_COLOR, label: "Auto" },
   { value: CUSTOM_BACKGROUND_COLOR, label: "Custom" },
 ];
-export const BACKGROUND_COLOR_PRESETS = [
+export const BACKGROUND_COLOR_PRESETS: PresetsItem[] = [
   {
     label: "Presets",
     colors: ["#ffffff", "#dddddd", "#c0c0c0", "#9d9d9d", "#808080", "#525252", "#393939", "#000000"],
