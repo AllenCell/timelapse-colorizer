@@ -65,6 +65,9 @@ export type ChannelSliceState = {
 export type ChannelSliceSerializableState = Pick<ChannelSliceState, "channelSettings">;
 
 export type ChannelSliceActions = {
+  setTargetScaleLevel: (scaleLevel: number | null) => void;
+  setUseExactScaleLevel: (useExact: boolean) => void;
+
   updateChannelSettings: (index: number, settings: Partial<ChannelSetting>) => void;
   setGetChannelDataRangeCallback: (callback: (channelIndex: number) => null | [number, number]) => void;
   setApplyChannelRangePresetCallback: (callback: (channelIndex: number, preset: ChannelRangePreset) => void) => void;
@@ -91,6 +94,8 @@ export const createChannelSlice: StateCreator<ChannelSlice, [], [], ChannelSlice
   multiscaleLevels: [],
 
   // Actions
+  setTargetScaleLevel: (scaleLevel) => set({ targetScaleLevel: scaleLevel }),
+  setUseExactScaleLevel: (useExact) => set({ useExactScaleLevel: useExact }),
   updateChannelSettings: (index, settings) => {
     set((state) => {
       const newSettings = [...state.channelSettings];
@@ -101,8 +106,10 @@ export const createChannelSlice: StateCreator<ChannelSlice, [], [], ChannelSlice
     });
   },
   updateVolumeScales: (loadResult: VolumeLoadResult) => {
-    set(() => {
+    set((state) => {
       return {
+        // Initialize target scale level if not set
+        targetScaleLevel: state.targetScaleLevel === null ? loadResult.scaleLevelIdx : state.targetScaleLevel,
         loadedScaleLevel: loadResult.scaleLevelIdx,
         multiscaleLevels: loadResult.multiscaleLevels,
       };

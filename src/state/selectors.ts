@@ -56,6 +56,7 @@ export const renderCanvasStateParamsSelector = (state: ViewerStoreState): Render
   interpolate3d: state.interpolate3d,
   backgroundColor: state.backgroundColor,
   useAutoBackgroundColor: state.useAutoBackgroundColor,
+  targetScaleLevel: state.useExactScaleLevel ? state.targetScaleLevel : null,
 });
 
 export const colorizeStateSelector = (state: ViewerStoreState): ColorizeStateParams => ({

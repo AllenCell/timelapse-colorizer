@@ -644,11 +644,25 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
     return hasColorChanged || hasThicknessScalingModeChanged || hasVectorDataChanged;
   }
   private handleSettingsUpdate(prevParams: RenderCanvasStateParams | null, params: RenderCanvasStateParams): boolean {
+    let didUpdate = false;
     if (hasPropertyChanged(params, prevParams, ["interpolate3d"]) && this.volume) {
       this.view3d.setInterpolationEnabled(this.volume, params.interpolate3d);
-      return true;
+      didUpdate = true;
     }
-    return false;
+    console.log("ColorizeCanvas3D.handleSettingsUpdate: targetScaleLevel", params.targetScaleLevel);
+    if (hasPropertyChanged(params, prevParams, ["targetScaleLevel"]) && this.volume) {
+      console.log("New scale level: ", params.targetScaleLevel);
+      if (params.targetScaleLevel === null) {
+        this.volume.updateRequiredData({ useExplicitLevel: false });
+      } else {
+        this.volume.updateRequiredData({
+          useExplicitLevel: true,
+          multiscaleLevel: params.targetScaleLevel,
+        });
+      }
+      didUpdate = true;
+    }
+    return didUpdate;
   }
 
   private addTrackPath(trackPath: TrackPath3D): void {
@@ -780,10 +794,13 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
         this.updateVolumeChannels(volume, this.params.channelSettings, this.backdropIndexToAbsoluteChannelIndex);
         this.onLoadedChannel(currentVol, channelIndex, this.backdropIndexToAbsoluteChannelIndex);
       }
+
+      if (currentVol.isLoaded()) {
+        this.onLoadedVolume(currentVol);
+      }
     });
     this.view3d.addVolume(volume);
     this.volume = volume;
-    console.log("Loaded volume:", volume.imageInfo);
     this.onLoadedVolume(volume);
 
     this.backdropIndexToAbsoluteChannelIndex = getRelativeToAbsoluteChannelIndexMap(
@@ -817,6 +834,10 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
     // TODO: Look at gamma/levels setting? Vole-app looks good at levels
     // 0,75,255
     // this.view3d.setGamma(volume, 0, 75, 255);
+
+    if (this.params.targetScaleLevel !== null) {
+      volume.updateRequiredData({ useExplicitLevel: true, multiscaleLevel: this.params.targetScaleLevel });
+    }
 
     await this.loader.loadVolumeData(volume);
     return volume;
