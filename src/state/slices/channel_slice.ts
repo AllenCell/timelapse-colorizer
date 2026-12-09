@@ -2,7 +2,13 @@ import { Color } from "three";
 import type { StateCreator } from "zustand";
 
 import type { ChannelSource } from "src/colorizer/Dataset";
-import { ChannelRangePreset, type ChannelSetting, type VolumeLoadResult } from "src/colorizer/types";
+import {
+  type BackdropChannelLoadResult,
+  ChannelRangePreset,
+  type ChannelSetting,
+  type TCZYX,
+  type VolumeLoadResult,
+} from "src/colorizer/types";
 import { decodeMaybeChannelSetting, encodeChannelSetting, isChannelKey } from "src/colorizer/utils/url_utils";
 import type { SerializedStoreData, SubscribableStore } from "src/state/types";
 import { addDerivedStateSubscriber } from "src/state/utils/store_utils";
@@ -46,6 +52,11 @@ function getDefaultChannelSetting(index: number, totalChannels: number, backdrop
 export type ChannelSliceState = {
   channelSettings: ChannelSetting[];
 
+  loadedScaleLevel: number | null;
+  useExactScaleLevel: boolean;
+  targetScaleLevel: number | null;
+  multiscaleLevels: TCZYX<number>[];
+
   // Stored callbacks:
   getChannelDataRange: (channelIndex: number) => null | [number, number];
   applyChannelRangePreset: (channelIndex: number, preset: ChannelRangePreset) => void;
@@ -62,7 +73,8 @@ export type ChannelSliceActions = {
    * min and max ramp if not already set, and updates dataMin and dataMax to
    * reflect the min and max across all loaded volumes.
    */
-  updateChannelRangeWithVolumeData: (loadResult: VolumeLoadResult) => void;
+  updateChannelRangeWithVolumeData: (loadResult: BackdropChannelLoadResult) => void;
+  updateVolumeScales: (loadResult: VolumeLoadResult) => void;
 };
 
 export type ChannelSlice = ChannelSliceState & ChannelSliceActions;
@@ -73,6 +85,10 @@ export const createChannelSlice: StateCreator<ChannelSlice, [], [], ChannelSlice
     return null;
   },
   applyChannelRangePreset: () => {},
+  loadedScaleLevel: null,
+  useExactScaleLevel: false,
+  targetScaleLevel: null,
+  multiscaleLevels: [],
 
   // Actions
   updateChannelSettings: (index, settings) => {
@@ -84,7 +100,15 @@ export const createChannelSlice: StateCreator<ChannelSlice, [], [], ChannelSlice
       return { channelSettings: newSettings };
     });
   },
-  updateChannelRangeWithVolumeData: (loadResult: VolumeLoadResult) => {
+  updateVolumeScales: (loadResult: VolumeLoadResult) => {
+    set(() => {
+      return {
+        loadedScaleLevel: loadResult.scaleLevelIdx,
+        multiscaleLevels: loadResult.multiscaleLevels,
+      };
+    });
+  },
+  updateChannelRangeWithVolumeData: (loadResult: BackdropChannelLoadResult) => {
     let channelSetting = get().channelSettings[loadResult.backdropIdx];
     if (!channelSetting) {
       return;

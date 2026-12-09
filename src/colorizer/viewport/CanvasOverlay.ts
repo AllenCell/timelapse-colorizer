@@ -1,7 +1,13 @@
 import { Vector2 } from "three";
 
 import type { LabelData } from "src/colorizer/AnnotationData";
-import type { ChannelRangePreset, FrameLoadResult, PixelIdInfo, VolumeLoadResult } from "src/colorizer/types";
+import type {
+  BackdropChannelLoadResult,
+  ChannelRangePreset,
+  FrameLoadResult,
+  PixelIdInfo,
+  VolumeLoadResult,
+} from "src/colorizer/types";
 import { ViewMode } from "src/colorizer/types";
 import { hasPropertyChanged } from "src/colorizer/utils/data_utils";
 
@@ -78,6 +84,7 @@ export default class CanvasOverlay implements IRenderCanvas {
   private params: RenderCanvasStateParams;
   private onFrameLoadCallback: (result: FrameLoadResult) => void;
   private onVolumeLoadCallback: (result: VolumeLoadResult) => void;
+  private onBackdropChannelLoadResult: (result: BackdropChannelLoadResult) => void;
 
   private labelData: LabelData[];
   private timeToLabelIds: Map<number, Record<number, number[]>>;
@@ -149,6 +156,7 @@ export default class CanvasOverlay implements IRenderCanvas {
     this.canvasContainerDiv.appendChild(this.canvasElement);
 
     this.onFrameLoadCallback = () => {};
+    this.onBackdropChannelLoadResult = () => {};
     this.onVolumeLoadCallback = () => {};
 
     this.params = params;
@@ -214,6 +222,11 @@ export default class CanvasOverlay implements IRenderCanvas {
   public setOnVolumeLoadCallback(callback: (result: VolumeLoadResult) => void): void {
     this.onVolumeLoadCallback = callback;
     this.innerCanvas.setOnVolumeLoadCallback(callback);
+  }
+
+  public setOnBackdropChannelLoadCallback(callback: (result: BackdropChannelLoadResult) => void): void {
+    this.onBackdropChannelLoadResult = callback;
+    this.innerCanvas.setOnBackdropChannelLoadCallback(callback);
   }
 
   dispose(): void {
@@ -344,6 +357,7 @@ export default class CanvasOverlay implements IRenderCanvas {
     this.innerCanvasContainerDiv.appendChild(this.innerCanvas.domElement);
     this.innerCanvas.setResolution(this.innerCanvasSize.x, this.innerCanvasSize.y);
     this.innerCanvas.setOnFrameLoadCallback(this.onFrameLoadCallback);
+    this.innerCanvas.setOnBackdropChannelLoadCallback(this.onBackdropChannelLoadResult);
     this.innerCanvas.setOnVolumeLoadCallback(this.onVolumeLoadCallback);
     this.innerCanvas.resetView();
     this.innerCanvas.setOnRenderCallback(this.onInnerCanvasRender);

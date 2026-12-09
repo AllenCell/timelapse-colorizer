@@ -21,6 +21,7 @@ import { clamp, inverseLerp, lerp } from "three/src/math/MathUtils";
 import ColorRamp, { ColorRampType } from "src/colorizer/ColorRamp";
 import { BACKGROUND_COLOR_3D_DEFAULT, MAX_FEATURE_CATEGORIES } from "src/colorizer/constants";
 import {
+  type BackdropChannelLoadResult,
   CentroidColorMode,
   ChannelRangePreset,
   DrawMode,
@@ -70,6 +71,7 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
   private view3d: View3d;
   private onLoadFrameCallback: (result: FrameLoadResult) => void;
   private onVolumeLoadCallback: (result: VolumeLoadResult) => void;
+  private onBackdropChannelLoadCallback: (result: BackdropChannelLoadResult) => void;
   private params: RenderCanvasStateParams | null;
 
   private canvasResolution: Vector2;
@@ -125,6 +127,7 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
 
     this.onLoadFrameCallback = () => {};
     this.onVolumeLoadCallback = () => {};
+    this.onBackdropChannelLoadCallback = () => {};
 
     this.getScreenSpaceMatrix = this.getScreenSpaceMatrix.bind(this);
     this.getIdAtPixel = this.getIdAtPixel.bind(this);
@@ -727,12 +730,19 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
     return Promise.resolve();
   }
 
+  private onLoadedVolume(volume: Volume): void {
+    this.onVolumeLoadCallback({
+      scaleLevelIdx: volume.imageInfo.multiscaleLevel,
+      multiscaleLevels: volume.imageInfo.imageInfo.multiscaleLevelDims.map((dims) => dims.shape),
+    });
+  }
+
   private onLoadedChannel(volume: Volume, channelIndex: number, backdropIndexToAbsoluteChannelIndex: number[]): void {
     const backdropIndex = backdropIndexToAbsoluteChannelIndex.indexOf(channelIndex);
     if (backdropIndex === -1) {
       return;
     }
-    this.onVolumeLoadCallback({
+    this.onBackdropChannelLoadCallback({
       backdropIdx: backdropIndex,
       dataMin: volume.channels[channelIndex].rawMin,
       dataMax: volume.channels[channelIndex].rawMax,
@@ -773,6 +783,8 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
     });
     this.view3d.addVolume(volume);
     this.volume = volume;
+    console.log("Loaded volume:", volume.imageInfo);
+    this.onLoadedVolume(volume);
 
     this.backdropIndexToAbsoluteChannelIndex = getRelativeToAbsoluteChannelIndexMap(
       sources,
@@ -866,6 +878,10 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
 
   public setOnVolumeLoadCallback(callback: (result: VolumeLoadResult) => void): void {
     this.onVolumeLoadCallback = callback;
+  }
+
+  public setOnBackdropChannelLoadCallback(callback: (result: BackdropChannelLoadResult) => void): void {
+    this.onBackdropChannelLoadCallback = callback;
   }
 
   public setOnRenderCallback(callback: (() => void) | null): void {
