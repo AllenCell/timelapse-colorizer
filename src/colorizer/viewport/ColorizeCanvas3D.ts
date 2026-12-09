@@ -643,23 +643,27 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
     }
     return hasColorChanged || hasThicknessScalingModeChanged || hasVectorDataChanged;
   }
+
   private handleSettingsUpdate(prevParams: RenderCanvasStateParams | null, params: RenderCanvasStateParams): boolean {
     let didUpdate = false;
     if (hasPropertyChanged(params, prevParams, ["interpolate3d"]) && this.volume) {
       this.view3d.setInterpolationEnabled(this.volume, params.interpolate3d);
       didUpdate = true;
     }
-    console.log("ColorizeCanvas3D.handleSettingsUpdate: targetScaleLevel", params.targetScaleLevel);
+
     if (hasPropertyChanged(params, prevParams, ["targetScaleLevel"]) && this.volume) {
-      console.log("New scale level: ", params.targetScaleLevel);
+      let loadSpecRequired;
       if (params.targetScaleLevel === null) {
-        this.volume.updateRequiredData({ useExplicitLevel: false });
+        loadSpecRequired = { useExplicitLevel: false };
       } else {
-        this.volume.updateRequiredData({
+        loadSpecRequired = {
           useExplicitLevel: true,
           multiscaleLevel: params.targetScaleLevel,
-        });
+        };
       }
+      this.volume.updateRequiredData(loadSpecRequired).then(() => {
+        this.volume && this.onLoadedVolume(this.volume);
+      });
       didUpdate = true;
     }
     return didUpdate;
@@ -801,7 +805,6 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
     });
     this.view3d.addVolume(volume);
     this.volume = volume;
-    this.onLoadedVolume(volume);
 
     this.backdropIndexToAbsoluteChannelIndex = getRelativeToAbsoluteChannelIndexMap(
       sources,

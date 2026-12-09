@@ -4,7 +4,7 @@ import { ImageIconSVG, ImageSlashIconSVG } from "src/assets";
 import { ToggleButtonWithConfig } from "src/components/Buttons/ToggleButtonWithConfig";
 import ScaleLevelControl from "src/components/Controls/ScaleLevelControl";
 import OpacitySlider from "src/components/Inputs/OpacitySlider";
-import { SettingsContainer, SettingsItem } from "src/components/SettingsContainer";
+import { SettingsContainer } from "src/components/SettingsContainer";
 import { useViewerStateStore } from "src/state";
 
 const enum SegmentationsToggleButtonHtmlIds {
@@ -28,13 +28,7 @@ export default function SegmentationsToggleButton(): ReactElement {
           onChange={setObjectOpacity}
           sliderWidth={"100%"}
         />
-        <SettingsItem
-          label="Scale level"
-          htmlFor={SegmentationsToggleButtonHtmlIds.SEGMENTATION_SCALE_DROPDOWN}
-          labelStyle={{ marginBottom: "auto", marginTop: "4px" }}
-        >
-          <ScaleLevelControl id={SegmentationsToggleButtonHtmlIds.SEGMENTATION_SCALE_DROPDOWN} disabled={false} />
-        </SettingsItem>
+        <ScaleLevelControl id={SegmentationsToggleButtonHtmlIds.SEGMENTATION_SCALE_DROPDOWN} disabled={false} />
       </SettingsContainer>
     </div>
   );
