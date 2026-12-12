@@ -18,12 +18,14 @@ type OpacitySliderProps = {
   sliderWidth?: string;
   /** Additional styles for the SettingsItem container. */
   style?: React.CSSProperties;
+  placement?: "top" | "bottom" | "left" | "right";
 };
 
 const defaultProps = {
   disabled: false,
   sliderWidth: MAX_SETTINGS_SLIDER_WIDTH,
   style: {},
+  placement: "top" as const,
 };
 
 /**
@@ -51,7 +53,7 @@ export default function OpacitySlider(inputProps: OpacitySliderProps): ReactElem
           viewMode === ViewMode.VIEW_3D ? "channels" : "backdrops"
         } are enabled`}
         open={enableOpacityControl ? false : undefined}
-        placement="top"
+        placement={props.placement}
       >
         <div style={{ display: "flex", width: props.sliderWidth, maxWidth: props.sliderWidth }}>
           <LabeledSlider

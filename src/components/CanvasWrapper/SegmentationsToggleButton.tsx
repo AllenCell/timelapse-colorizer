@@ -32,6 +32,7 @@ export default function SegmentationsToggleButton(): ReactElement {
           value={objectOpacity}
           onChange={setObjectOpacity}
           sliderWidth={"100%"}
+          placement="right"
         />
       </SettingsContainer>
     </div>
