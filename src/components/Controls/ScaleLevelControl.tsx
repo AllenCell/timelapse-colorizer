@@ -47,18 +47,16 @@ export default function ScaleLevelControl(props: ScaleLevelControlProps): ReactE
           <Radio.Button value={true}>Manual</Radio.Button>
         </StyledRadioGroup>
 
-        <div>
-          <SelectionDropdown
-            id={props.id}
-            disabled={!useExactScaleLevel || props.disabled}
-            selected={((useExactScaleLevel ? targetScaleLevel : loadedScaleLevel) ?? 0).toString()}
-            items={dropdownOptions}
-            onChange={onScaleLevelChange}
-            controlWidth="200px"
-            controlTooltipPlacement="right"
-            isLoading={useExactScaleLevel ? targetScaleLevel !== loadedScaleLevel : false}
-          ></SelectionDropdown>
-        </div>
+        <SelectionDropdown
+          id={props.id}
+          disabled={!useExactScaleLevel || props.disabled}
+          selected={((useExactScaleLevel ? targetScaleLevel : loadedScaleLevel) ?? 0).toString()}
+          items={dropdownOptions}
+          onChange={onScaleLevelChange}
+          controlWidth="200px"
+          controlTooltipPlacement="right"
+          isLoading={useExactScaleLevel ? targetScaleLevel !== loadedScaleLevel : false}
+        ></SelectionDropdown>
       </FlexColumn>
     </SettingsItem>
   );
