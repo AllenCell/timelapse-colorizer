@@ -1,5 +1,5 @@
 import { Radio } from "antd";
-import React, { type ReactElement, useEffect, useRef } from "react";
+import React, { type ReactElement } from "react";
 
 import SelectionDropdown from "src/components/Dropdowns/SelectionDropdown";
 import type { SelectItem } from "src/components/Dropdowns/types";
@@ -13,8 +13,6 @@ type ScaleLevelControlProps = {
   disabled: boolean;
 };
 
-// const enum ScaleLevelControlHtmlIds {}
-
 export default function ScaleLevelControl(props: ScaleLevelControlProps): ReactElement {
   const useExactScaleLevel = useViewerStateStore((state) => state.useExactScaleLevel);
   const setUseExactScaleLevel = useViewerStateStore((state) => state.setUseExactScaleLevel);
@@ -23,33 +21,18 @@ export default function ScaleLevelControl(props: ScaleLevelControlProps): ReactE
   const multiscaleLevels = useViewerStateStore((state) => state.multiscaleLevels);
   const loadedScaleLevel = useViewerStateStore((state) => state.loadedScaleLevel);
 
-  const pendingScaleLevelPromiseResolver = useRef<(() => void) | null>(null);
-
   const dropdownOptions: SelectItem[] = multiscaleLevels.map(([, , z, y, x], index) => ({
     label: `${x} × ${y} × ${z}`,
     value: index.toString(),
   }));
 
-  const onScaleLevelChange = async (value: string | null): Promise<void> => {
+  const onScaleLevelChange = (value: string | null): void => {
     if (value === null) {
       return;
     }
     const targetScale = parseInt(value, 10);
     setTargetScaleLevel(targetScale);
-    if (targetScale !== loadedScaleLevel) {
-      return new Promise<void>((resolve) => {
-        console.log("New promise");
-        pendingScaleLevelPromiseResolver.current = resolve;
-      });
-    }
   };
-
-  useEffect(() => {
-    if (targetScaleLevel === loadedScaleLevel && pendingScaleLevelPromiseResolver.current !== null) {
-      pendingScaleLevelPromiseResolver.current();
-      pendingScaleLevelPromiseResolver.current = null;
-    }
-  }, [targetScaleLevel, loadedScaleLevel]);
 
   return (
     <SettingsItem label="Scale level" htmlFor={props.id} labelStyle={{ marginBottom: "auto", marginTop: "6px" }}>
@@ -73,6 +56,7 @@ export default function ScaleLevelControl(props: ScaleLevelControlProps): ReactE
             onChange={onScaleLevelChange}
             controlWidth="200px"
             controlTooltipPlacement="right"
+            isLoading={useExactScaleLevel ? targetScaleLevel !== loadedScaleLevel : false}
           ></SelectionDropdown>
         </div>
       </FlexColumn>
