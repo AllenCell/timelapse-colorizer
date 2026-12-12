@@ -2,8 +2,20 @@ import { Color } from "three";
 import type { StateCreator } from "zustand";
 
 import type { ChannelSource } from "src/colorizer/Dataset";
-import { ChannelRangePreset, type ChannelSetting, type VolumeLoadResult } from "src/colorizer/types";
-import { decodeMaybeChannelSetting, encodeChannelSetting, isChannelKey } from "src/colorizer/utils/url_utils";
+import {
+  type BackdropChannelLoadResult,
+  ChannelRangePreset,
+  type ChannelSetting,
+  type TCZYX,
+  type VolumeLoadResult,
+} from "src/colorizer/types";
+import {
+  decodeInt,
+  decodeMaybeChannelSetting,
+  encodeChannelSetting,
+  isChannelKey,
+  UrlParam,
+} from "src/colorizer/utils/url_utils";
 import type { SerializedStoreData, SubscribableStore } from "src/state/types";
 import { addDerivedStateSubscriber } from "src/state/utils/store_utils";
 
@@ -46,14 +58,25 @@ function getDefaultChannelSetting(index: number, totalChannels: number, backdrop
 export type ChannelSliceState = {
   channelSettings: ChannelSetting[];
 
+  loadedScaleLevel: number | null;
+  useExactScaleLevel: boolean;
+  targetScaleLevel: number | null;
+  multiscaleLevels: TCZYX<number>[];
+
   // Stored callbacks:
   getChannelDataRange: (channelIndex: number) => null | [number, number];
   applyChannelRangePreset: (channelIndex: number, preset: ChannelRangePreset) => void;
 };
 
-export type ChannelSliceSerializableState = Pick<ChannelSliceState, "channelSettings">;
+export type ChannelSliceSerializableState = Pick<
+  ChannelSliceState,
+  "channelSettings" | "targetScaleLevel" | "useExactScaleLevel"
+>;
 
 export type ChannelSliceActions = {
+  setTargetScaleLevel: (scaleLevel: number | null) => void;
+  setUseExactScaleLevel: (useExact: boolean) => void;
+
   updateChannelSettings: (index: number, settings: Partial<ChannelSetting>) => void;
   setGetChannelDataRangeCallback: (callback: (channelIndex: number) => null | [number, number]) => void;
   setApplyChannelRangePresetCallback: (callback: (channelIndex: number, preset: ChannelRangePreset) => void) => void;
@@ -62,7 +85,8 @@ export type ChannelSliceActions = {
    * min and max ramp if not already set, and updates dataMin and dataMax to
    * reflect the min and max across all loaded volumes.
    */
-  updateChannelRangeWithVolumeData: (loadResult: VolumeLoadResult) => void;
+  updateChannelRangeWithVolumeData: (loadResult: BackdropChannelLoadResult) => void;
+  updateVolumeScales: (loadResult: VolumeLoadResult) => void;
 };
 
 export type ChannelSlice = ChannelSliceState & ChannelSliceActions;
@@ -73,8 +97,14 @@ export const createChannelSlice: StateCreator<ChannelSlice, [], [], ChannelSlice
     return null;
   },
   applyChannelRangePreset: () => {},
+  loadedScaleLevel: null,
+  useExactScaleLevel: false,
+  targetScaleLevel: null,
+  multiscaleLevels: [],
 
   // Actions
+  setTargetScaleLevel: (scaleLevel) => set({ targetScaleLevel: scaleLevel }),
+  setUseExactScaleLevel: (useExact) => set({ useExactScaleLevel: useExact }),
   updateChannelSettings: (index, settings) => {
     set((state) => {
       const newSettings = [...state.channelSettings];
@@ -84,7 +114,24 @@ export const createChannelSlice: StateCreator<ChannelSlice, [], [], ChannelSlice
       return { channelSettings: newSettings };
     });
   },
-  updateChannelRangeWithVolumeData: (loadResult: VolumeLoadResult) => {
+  updateVolumeScales: (loadResult: VolumeLoadResult) => {
+    set((state) => {
+      let targetScaleLevel = state.targetScaleLevel;
+      if (targetScaleLevel === null) {
+        // Initialize target scale level if not set
+        targetScaleLevel = loadResult.loadedScaleLevel;
+      }
+      // Clamp target scale level
+      const maxScaleLevel = loadResult.multiscaleLevels.length - 1;
+      targetScaleLevel = Math.min(Math.max(targetScaleLevel, 0), maxScaleLevel);
+      return {
+        targetScaleLevel: targetScaleLevel,
+        loadedScaleLevel: loadResult.loadedScaleLevel,
+        multiscaleLevels: loadResult.multiscaleLevels,
+      };
+    });
+  },
+  updateChannelRangeWithVolumeData: (loadResult: BackdropChannelLoadResult) => {
     let channelSetting = get().channelSettings[loadResult.backdropIdx];
     if (!channelSetting) {
       return;
@@ -124,7 +171,10 @@ export const createChannelSlice: StateCreator<ChannelSlice, [], [], ChannelSlice
 export const addChannelDerivedStateSubscribers = (
   store: SubscribableStore<ChannelSlice & DatasetSlice & CollectionSlice>
 ): void => {
-  // When the collection changes, reset the channel settings.
+  // When the collection changes:
+  // - Reset the channel settings.
+  // - Reset scale level selection and set to automatic (in case of large volume
+  //   data)
   addDerivedStateSubscriber(
     store,
     (state) => state.collection,
@@ -135,13 +185,19 @@ export const addChannelDerivedStateSubscribers = (
       });
       return {
         channelSettings: newChannelSettings,
+        loadedScaleLevel: null,
+        multiscaleLevels: [],
+        targetScaleLevel: null,
+        useExactScaleLevel: false,
       };
     }
   );
 
-  // When the dataset updates, create a number of default channel settings equal
-  // to the number of backdrop channels in the dataset. Preserve existing settings
-  // for channels that currently exist.
+  // When the dataset updates:
+  // - Create a number of default channel settings equal to the number of
+  // backdrop channels in the dataset.
+  // - Preserve existing settings for channels that currently exist.
+  // - Clear stored scale level data.
   addDerivedStateSubscriber(
     store,
     (state) => ({ dataset: state.dataset }),
@@ -153,7 +209,7 @@ export const addChannelDerivedStateSubscribers = (
         return { ...defaultSettings, ...currentSettings };
       });
 
-      return { channelSettings: newChannelSettings };
+      return { channelSettings: newChannelSettings, loadedScaleLevel: null, multiscaleLevels: [] };
     }
   );
 };
@@ -161,14 +217,22 @@ export const addChannelDerivedStateSubscribers = (
 export const serializeChannelSlice = (slice: Partial<ChannelSliceSerializableState>): SerializedStoreData => {
   const channelSettings = slice.channelSettings;
   const ret: SerializedStoreData = {};
+
   channelSettings?.forEach((setting, index) => {
     ret[`c${index}`] = encodeChannelSetting(setting);
   });
+
+  if (slice.targetScaleLevel !== undefined && slice.targetScaleLevel !== null && slice.useExactScaleLevel) {
+    ret[UrlParam.TARGET_SCALE_LEVEL] = slice.targetScaleLevel.toString();
+  }
+
   return ret;
 };
 
 export const selectChannelSliceSerializationDeps = (slice: ChannelSlice): ChannelSliceSerializableState => ({
   channelSettings: slice.channelSettings,
+  targetScaleLevel: slice.targetScaleLevel,
+  useExactScaleLevel: slice.useExactScaleLevel,
 });
 
 export const loadChannelSliceFromParams = (slice: ChannelSlice, params: URLSearchParams): void => {
@@ -181,6 +245,14 @@ export const loadChannelSliceFromParams = (slice: ChannelSlice, params: URLSearc
       }
       const decodedChannel = decodeMaybeChannelSetting(value) ?? {};
       slice.updateChannelSettings(channelIndex, decodedChannel);
+    }
+  }
+
+  if (params.has(UrlParam.TARGET_SCALE_LEVEL)) {
+    const targetScaleLevel = decodeInt(params.get(UrlParam.TARGET_SCALE_LEVEL));
+    if (targetScaleLevel !== undefined && Number.isInteger(targetScaleLevel)) {
+      slice.setUseExactScaleLevel(true);
+      slice.setTargetScaleLevel(targetScaleLevel);
     }
   }
 };

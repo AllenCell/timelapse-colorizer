@@ -2,6 +2,7 @@ import { Checkbox } from "antd";
 import React, { type ReactElement, type ReactNode, useRef } from "react";
 
 import { ToggleButtonWithConfig } from "src/components/Buttons/ToggleButtonWithConfig";
+import ScaleLevelControl from "src/components/Controls/ScaleLevelControl";
 import ShortcutTooltipHint from "src/components/Display/ShortcutTooltipHint";
 import { SettingsContainer, SettingsItem } from "src/components/SettingsContainer";
 import { SHORTCUT_KEYS } from "src/constants";
@@ -11,6 +12,7 @@ import { formatQuantityString } from "src/utils/formatting";
 
 const enum ChannelToggleButtonHtmlIds {
   CHANNEL_CHECKBOXES = "channel-toggle-channel-checkbox",
+  SCALE_LEVEL_CONTROL_ID = "channel-toggle-scale-level",
 }
 
 /**
@@ -40,6 +42,11 @@ export default function ChannelToggleButton(): ReactElement {
 
   const configMenuContents = (
     <SettingsContainer labelWidth="80px" style={{ marginBottom: 6 }} key="channel-settings-container">
+      <ScaleLevelControl
+        id={ChannelToggleButtonHtmlIds.SCALE_LEVEL_CONTROL_ID}
+        disabled={channelSettings.length === 0}
+      />
+
       <SettingsItem
         label={
           <FlexRow $gap={6}>

@@ -81,8 +81,11 @@ function Viewer(): ReactElement {
       useViewerStateStore.getState().setFrameLoadResult(result);
       useViewerStateStore.setState({ currentFrame: result.frame });
     });
-    canvas.setOnVolumeLoadCallback((result) => {
+    canvas.setOnBackdropChannelLoadCallback((result) => {
       useViewerStateStore.getState().updateChannelRangeWithVolumeData(result);
+    });
+    canvas.setOnVolumeLoadCallback((result) => {
+      useViewerStateStore.getState().updateVolumeScales(result);
     });
     useViewerStateStore.getState().setFrameLoadCallback(async (frame: number) => await canvas.setFrame(frame));
     return canvas;
@@ -619,7 +622,7 @@ function Viewer(): ReactElement {
                 onMouseHover={(info: PixelIdInfo | null): void => {
                   const isObject = info !== null;
                   setShowObjectHoverInfo(isObject);
-                  if (isObject) {
+                  if (isObject && lastValidHoveredId.globalId !== info.globalId) {
                     setLastValidHoveredId(info);
                   }
                 }}

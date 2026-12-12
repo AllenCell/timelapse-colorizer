@@ -132,6 +132,9 @@ export default function CanvasWrapper(inputProps: CanvasWrapperProps): ReactElem
   const setOpenTab = useViewerStateStore((state) => state.setOpenTab);
   const vectorVisible = useViewerStateStore((state) => state.vectorVisible);
   const setVectorVisible = useViewerStateStore((state) => state.setVectorVisible);
+  const useExactScaleLevel = useViewerStateStore((state) => state.useExactScaleLevel);
+  const targetScaleLevel = useViewerStateStore((state) => state.targetScaleLevel);
+  const loadedScaleLevel = useViewerStateStore((state) => state.loadedScaleLevel);
 
   const isAnnotationModeEnabled = props.annotationState.isAnnotationModeEnabled;
 
@@ -143,6 +146,7 @@ export default function CanvasWrapper(inputProps: CanvasWrapperProps): ReactElem
   const [lastClickPosition, setLastClickPosition] = useState<[number, number]>([0, 0]);
 
   const isFrameLoading = pendingFrame !== currentFrame;
+  const isScaleLevelLoading = useExactScaleLevel ? targetScaleLevel !== loadedScaleLevel : false;
   const loadProgress = props.loading ? props.loadingProgress : null;
 
   // Add subscriber so canvas parameters are updated when the state changes.
@@ -650,7 +654,7 @@ export default function CanvasWrapper(inputProps: CanvasWrapperProps): ReactElem
           </AnnotationModeContainer>
         )
       }
-      <LoadingSpinner loading={props.loading || isFrameLoading} progress={loadProgress}>
+      <LoadingSpinner loading={props.loading || isFrameLoading || isScaleLevelLoading} progress={loadProgress}>
         <RightClickContextMenu items={contextMenuItems}>
           <div ref={canvasPlaceholderRef}></div>
         </RightClickContextMenu>

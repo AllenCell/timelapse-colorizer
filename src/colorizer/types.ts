@@ -95,10 +95,17 @@ export type FrameLoadResult = {
   backdropError: boolean;
 };
 
-export type VolumeLoadResult = {
+export type BackdropChannelLoadResult = {
   backdropIdx: number;
   dataMin: number;
   dataMax: number;
+};
+
+export type TCZYX<T> = [T, T, T, T, T];
+
+export type VolumeLoadResult = {
+  loadedScaleLevel: number;
+  multiscaleLevels: TCZYX<number>[];
 };
 
 // MUST be synchronized with the DRAW_MODE_* constants in `colorize_RGBA8U.frag`!

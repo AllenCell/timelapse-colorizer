@@ -21,6 +21,7 @@ import { clamp, inverseLerp, lerp } from "three/src/math/MathUtils";
 import ColorRamp, { ColorRampType } from "src/colorizer/ColorRamp";
 import { BACKGROUND_COLOR_3D_DEFAULT, MAX_FEATURE_CATEGORIES } from "src/colorizer/constants";
 import {
+  type BackdropChannelLoadResult,
   CentroidColorMode,
   ChannelRangePreset,
   DrawMode,
@@ -70,6 +71,7 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
   private view3d: View3d;
   private onLoadFrameCallback: (result: FrameLoadResult) => void;
   private onVolumeLoadCallback: (result: VolumeLoadResult) => void;
+  private onBackdropChannelLoadCallback: (result: BackdropChannelLoadResult) => void;
   private params: RenderCanvasStateParams | null;
 
   private canvasResolution: Vector2;
@@ -125,6 +127,7 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
 
     this.onLoadFrameCallback = () => {};
     this.onVolumeLoadCallback = () => {};
+    this.onBackdropChannelLoadCallback = () => {};
 
     this.getScreenSpaceMatrix = this.getScreenSpaceMatrix.bind(this);
     this.getIdAtPixel = this.getIdAtPixel.bind(this);
@@ -640,12 +643,30 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
     }
     return hasColorChanged || hasThicknessScalingModeChanged || hasVectorDataChanged;
   }
+
   private handleSettingsUpdate(prevParams: RenderCanvasStateParams | null, params: RenderCanvasStateParams): boolean {
+    let didUpdate = false;
     if (hasPropertyChanged(params, prevParams, ["interpolate3d"]) && this.volume) {
       this.view3d.setInterpolationEnabled(this.volume, params.interpolate3d);
-      return true;
+      didUpdate = true;
     }
-    return false;
+
+    if (hasPropertyChanged(params, prevParams, ["targetScaleLevel"]) && this.volume) {
+      let loadSpecRequired;
+      if (params.targetScaleLevel === null) {
+        loadSpecRequired = { useExplicitLevel: false };
+      } else {
+        loadSpecRequired = {
+          useExplicitLevel: true,
+          multiscaleLevel: params.targetScaleLevel,
+        };
+      }
+      this.volume.updateRequiredData(loadSpecRequired).then(() => {
+        this.volume && this.onLoadedVolume(this.volume);
+      });
+      didUpdate = true;
+    }
+    return didUpdate;
   }
 
   private addTrackPath(trackPath: TrackPath3D): void {
@@ -727,12 +748,19 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
     return Promise.resolve();
   }
 
+  private onLoadedVolume(volume: Volume): void {
+    this.onVolumeLoadCallback({
+      loadedScaleLevel: volume.imageInfo.multiscaleLevel,
+      multiscaleLevels: volume.imageInfo.imageInfo.multiscaleLevelDims.map((dims) => dims.shape),
+    });
+  }
+
   private onLoadedChannel(volume: Volume, channelIndex: number, backdropIndexToAbsoluteChannelIndex: number[]): void {
     const backdropIndex = backdropIndexToAbsoluteChannelIndex.indexOf(channelIndex);
     if (backdropIndex === -1) {
       return;
     }
-    this.onVolumeLoadCallback({
+    this.onBackdropChannelLoadCallback({
       backdropIdx: backdropIndex,
       dataMin: volume.channels[channelIndex].rawMin,
       dataMax: volume.channels[channelIndex].rawMax,
@@ -770,6 +798,10 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
         this.updateVolumeChannels(volume, this.params.channelSettings, this.backdropIndexToAbsoluteChannelIndex);
         this.onLoadedChannel(currentVol, channelIndex, this.backdropIndexToAbsoluteChannelIndex);
       }
+
+      if (currentVol.isLoaded()) {
+        this.onLoadedVolume(currentVol);
+      }
     });
     this.view3d.addVolume(volume);
     this.volume = volume;
@@ -805,6 +837,10 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
     // TODO: Look at gamma/levels setting? Vole-app looks good at levels
     // 0,75,255
     // this.view3d.setGamma(volume, 0, 75, 255);
+
+    if (this.params.targetScaleLevel !== null) {
+      volume.updateRequiredData({ useExplicitLevel: true, multiscaleLevel: this.params.targetScaleLevel });
+    }
 
     await this.loader.loadVolumeData(volume);
     return volume;
@@ -866,6 +902,10 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
 
   public setOnVolumeLoadCallback(callback: (result: VolumeLoadResult) => void): void {
     this.onVolumeLoadCallback = callback;
+  }
+
+  public setOnBackdropChannelLoadCallback(callback: (result: BackdropChannelLoadResult) => void): void {
+    this.onBackdropChannelLoadCallback = callback;
   }
 
   public setOnRenderCallback(callback: (() => void) | null): void {
