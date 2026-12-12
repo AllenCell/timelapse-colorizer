@@ -104,7 +104,7 @@ export type BackdropChannelLoadResult = {
 export type TCZYX<T> = [T, T, T, T, T];
 
 export type VolumeLoadResult = {
-  scaleLevelIdx: number;
+  loadedScaleLevel: number;
   multiscaleLevels: TCZYX<number>[];
 };
 

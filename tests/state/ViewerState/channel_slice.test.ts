@@ -42,7 +42,7 @@ const deepCopyChannelSettings = (settings: ChannelSetting[]): ChannelSetting[] =
 };
 
 const MOCK_VOLUME_LOAD_RESULT: VolumeLoadResult = {
-  scaleLevelIdx: 3,
+  loadedScaleLevel: 3,
   multiscaleLevels: [
     [100, 3, 100, 100, 100],
     [100, 3, 50, 50, 50],
@@ -181,8 +181,8 @@ describe("ChannelSlice", () => {
         useViewerStateStore.getState().updateVolumeScales(MOCK_VOLUME_LOAD_RESULT);
       });
       expect(result.current.multiscaleLevels).toEqual(MOCK_VOLUME_LOAD_RESULT.multiscaleLevels);
-      expect(result.current.loadedScaleLevel).toBe(MOCK_VOLUME_LOAD_RESULT.scaleLevelIdx);
-      expect(result.current.targetScaleLevel).toBe(MOCK_VOLUME_LOAD_RESULT.scaleLevelIdx);
+      expect(result.current.loadedScaleLevel).toBe(MOCK_VOLUME_LOAD_RESULT.loadedScaleLevel);
+      expect(result.current.targetScaleLevel).toBe(MOCK_VOLUME_LOAD_RESULT.loadedScaleLevel);
     });
 
     it("does not change target scale level when set", () => {
@@ -293,8 +293,10 @@ describe("ChannelSlice", () => {
         useViewerStateStore.getState().updateVolumeScales(MOCK_VOLUME_LOAD_RESULT);
       });
       expect(result.current.multiscaleLevels).toEqual(MOCK_VOLUME_LOAD_RESULT.multiscaleLevels);
+      expect(result.current.loadedScaleLevel).toBe(MOCK_VOLUME_LOAD_RESULT.loadedScaleLevel);
       await setDatasetAsync(result, MOCK_DATASET);
       expect(result.current.multiscaleLevels).toEqual([]);
+      expect(result.current.loadedScaleLevel).toBe(null);
     });
 
     it("clears selected scale level on collection change", () => {

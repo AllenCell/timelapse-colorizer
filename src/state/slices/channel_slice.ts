@@ -119,14 +119,14 @@ export const createChannelSlice: StateCreator<ChannelSlice, [], [], ChannelSlice
       let targetScaleLevel = state.targetScaleLevel;
       if (targetScaleLevel === null) {
         // Initialize target scale level if not set
-        targetScaleLevel = loadResult.scaleLevelIdx;
+        targetScaleLevel = loadResult.loadedScaleLevel;
       }
       // Clamp target scale level
       const maxScaleLevel = loadResult.multiscaleLevels.length - 1;
       targetScaleLevel = Math.min(Math.max(targetScaleLevel, 0), maxScaleLevel);
       return {
         targetScaleLevel: targetScaleLevel,
-        loadedScaleLevel: loadResult.scaleLevelIdx,
+        loadedScaleLevel: loadResult.loadedScaleLevel,
         multiscaleLevels: loadResult.multiscaleLevels,
       };
     });

@@ -750,7 +750,7 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
 
   private onLoadedVolume(volume: Volume): void {
     this.onVolumeLoadCallback({
-      scaleLevelIdx: volume.imageInfo.multiscaleLevel,
+      loadedScaleLevel: volume.imageInfo.multiscaleLevel,
       multiscaleLevels: volume.imageInfo.imageInfo.multiscaleLevelDims.map((dims) => dims.shape),
     });
   }
