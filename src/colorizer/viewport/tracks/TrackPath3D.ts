@@ -1,6 +1,6 @@
 import { Line3d } from "@aics/vole-core";
-import { Color, Vector3 } from "three";
-import { LineSegments2 } from "three/addons/lines/LineSegments2";
+import { Color, type Object3D, Vector3 } from "three";
+import type { LineSegments2 } from "three/addons/lines/LineSegments2";
 
 import type Track from "src/colorizer/Track";
 import { TrackPathColorMode } from "src/colorizer/types";
@@ -14,6 +14,10 @@ import {
 import type { TrackPathParams } from "./types";
 
 const FEATURE_BASE_COLOR = new Color("#ffffff");
+
+function isLineSegments2(object: Object3D): object is LineSegments2 {
+  return "isLineSegments2" in object && object.isLineSegments2 === true;
+}
 
 /**
  * Manages the rendering of a 3D track path (trajectory) line in the 3D viewport,
@@ -111,7 +115,7 @@ export default class TrackPath3D {
 
       // Releasing the geometry resets Three.js's cached instanced-buffer capacity.
       lineObject.get3dObject().traverse((object) => {
-        if (object instanceof LineSegments2) {
+        if (isLineSegments2(object)) {
           object.geometry.dispose();
         }
       });
