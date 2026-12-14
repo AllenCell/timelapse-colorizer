@@ -622,7 +622,10 @@ function Viewer(): ReactElement {
                 onMouseHover={(info: PixelIdInfo | null): void => {
                   const isObject = info !== null;
                   setShowObjectHoverInfo(isObject);
-                  if (isObject && lastValidHoveredId.globalId !== info.globalId) {
+                  if (
+                    isObject &&
+                    (lastValidHoveredId.segId !== info.segId || lastValidHoveredId.globalId !== info.globalId)
+                  ) {
                     setLastValidHoveredId(info);
                   }
                 }}
