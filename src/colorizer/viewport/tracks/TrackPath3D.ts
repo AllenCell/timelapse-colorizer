@@ -102,6 +102,7 @@ export default class TrackPath3D {
     for (const lineObject of [this.lineObject, this.lineOverlayObject]) {
       // THIS TRAVERSE AND DISPOSE IS A WORKAROUND FOR SOMETHING THAT
       // NEEDS FIXING IN VOLE-CORE:
+      // https://github.com/AllenCell/vole-core/issues/525
       // In Vole’s Line3d.setLineVertexData, dispose the existing geometry before
       // replacing its attributes, not only when the buffer grows:
       //   this.lineMesh.geometry.dispose();
