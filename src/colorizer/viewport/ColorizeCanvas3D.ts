@@ -661,8 +661,11 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
           multiscaleLevel: params.targetScaleLevel,
         };
       }
+      const requestVolume = this.volume;
       this.volume.updateRequiredData(loadSpecRequired).then(() => {
-        this.volume && this.onLoadedVolume(this.volume);
+        if (this.volume === requestVolume && requestVolume.isLoaded()) {
+          this.onLoadedVolume(this.volume);
+        }
       });
       didUpdate = true;
     }
