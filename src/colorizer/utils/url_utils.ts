@@ -44,6 +44,7 @@ export enum UrlParam {
   OPEN_TAB = "tab",
   PLOT_TAB = "plot",
   INTERPOLATE_3D = "interpolate",
+  TARGET_SCALE_LEVEL = "scale",
   // Track selection
   TRACK = "track",
   GROUP_TRACK_COLORS = "group-tracks",

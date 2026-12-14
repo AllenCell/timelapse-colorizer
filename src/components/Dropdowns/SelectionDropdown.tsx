@@ -39,6 +39,7 @@ export type SelectionDropdownProps<T extends string = string> = {
   disabled?: boolean;
   isSearchable?: boolean;
   isCreatable?: boolean;
+  isLoading?: boolean;
   isValidNewOption?: (inputValue: string) => boolean;
   /**
    * The type of button to render for the dropdown. See Antd's button types:
@@ -267,7 +268,7 @@ export default function SelectionDropdown<T extends string = string>(
           isClearable: false,
           isSearchable: props.isSearchable,
           isValidNewOption: props.isValidNewOption,
-          isLoading: pendingValue !== null,
+          isLoading: props.isLoading || pendingValue !== null,
           onChange: (value) => {
             if (value && value.value) {
               setPendingValue(value);

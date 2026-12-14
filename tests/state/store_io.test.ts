@@ -150,6 +150,8 @@ const EXAMPLE_STORE: ViewerStoreSerializableState = {
       dataMax: 65535,
     },
   ],
+  useExactScaleLevel: true,
+  targetScaleLevel: 2,
   plot3dXAxis: MockFeatureKeys.FEATURE1,
   plot3dYAxis: MockFeatureKeys.FEATURE2,
   plot3dZAxis: MockFeatureKeys.FEATURE3,
@@ -240,6 +242,7 @@ const EXAMPLE_STORE_EXPECTED_PARAMS: ExpectedParamType = {
   c0: "ven:1,col:ff0000ff,rmp:0:1,rng:-5:5",
   c1: "ven:0,col:00ff0000,rmp:0.300:4.200,rng:0:1",
   c2: "ven:1,col:0000ff04,rmp:3500:64231,rng:0:65535",
+  scale: "2",
   "p3d-x": MockFeatureKeys.FEATURE1,
   "p3d-y": MockFeatureKeys.FEATURE2,
   "p3d-z": MockFeatureKeys.FEATURE3,
@@ -268,6 +271,7 @@ const EXAMPLE_STORE_EXPECTED_QUERY_STRING =
   "&c0=ven%3A1%2Ccol%3Aff0000ff%2Crmp%3A0%3A1%2Crng%3A-5%3A5" +
   "&c1=ven%3A0%2Ccol%3A00ff0000%2Crmp%3A0.300%3A4.200%2Crng%3A0%3A1" +
   "&c2=ven%3A1%2Ccol%3A0000ff04%2Crmp%3A3500%3A64231%2Crng%3A0%3A65535" +
+  "&scale=2" +
   "&p3d-x=feature1&p3d-y=feature2&p3d-z=feature3&p3d-vc-bins=20&p3d-vc-subs=3&p3d-vc-scale=1.500&p3d-vc-ramp=matplotlib-inferno&p3d-vc-thresh=10&p3d-avg-w=2&p3d-avg-n=7&p3d-gauss=1&p3d-gauss-bw=15&corr=feature1%2Cfeature2%2Cfeature___20_4";
 
 describe("serializeViewerState", () => {

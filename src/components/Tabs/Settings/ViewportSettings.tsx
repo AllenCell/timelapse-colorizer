@@ -3,6 +3,7 @@ import type { PresetsItem } from "antd/es/color-picker/interface";
 import React, { type ReactElement } from "react";
 
 import { ViewMode } from "src/colorizer/types";
+import ScaleLevelControl from "src/components/Controls/ScaleLevelControl";
 import DropdownWithColorPicker from "src/components/Dropdowns/DropdownWithColorPicker";
 import type { SelectItem } from "src/components/Dropdowns/types";
 import { SettingsContainer, SettingsItem } from "src/components/SettingsContainer";
@@ -17,6 +18,7 @@ const enum ViewportSettingsHtmlIds {
   TIMESTAMP_SWITCH = "timestamp-switch",
   INTERPOLATE_3D_SWITCH = "interpolate-3d-switch",
   BACKGROUND_COLOR_DROPDOWN = "background-color-dropdown",
+  SCALE_LEVEL_CONTROL = "viewport-settings-scale-level-control",
 }
 
 const AUTO_BACKGROUND_COLOR = "auto";
@@ -120,6 +122,7 @@ export default function ViewportSettings(): ReactElement {
             </Tooltip>
           </SettingsItem>
         )}
+        {isDataset3d && <ScaleLevelControl id={ViewportSettingsHtmlIds.SCALE_LEVEL_CONTROL} disabled={false} />}
       </SettingsContainer>
     </ToggleCollapse>
   );

@@ -2,11 +2,12 @@ import { act, renderHook } from "@testing-library/react";
 import { Color } from "three";
 import { describe, expect, it } from "vitest";
 
-import { ChannelRangePreset, type ChannelSetting, type Dataset } from "src/colorizer";
+import { ChannelRangePreset, type ChannelSetting, type Dataset, type VolumeLoadResult } from "src/colorizer";
 import type { ManifestFile } from "src/colorizer/utils/dataset_utils";
+import { UrlParam } from "src/colorizer/utils/url_utils";
 import { useViewerStateStore } from "src/state";
 import { loadChannelSliceFromParams, serializeChannelSlice } from "src/state/slices";
-import { MOCK_COLLECTION, MOCK_DATASET_MANIFEST } from "tests/constants";
+import { MOCK_COLLECTION, MOCK_DATASET, MOCK_DATASET_MANIFEST } from "tests/constants";
 import { makeMockDataset } from "tests/utils";
 
 import { setDatasetAsync } from "./utils";
@@ -38,6 +39,16 @@ const deepCopyChannelSettings = (settings: ChannelSetting[]): ChannelSetting[] =
     ...s,
     color: s.color.clone(),
   }));
+};
+
+const MOCK_VOLUME_LOAD_RESULT: VolumeLoadResult = {
+  loadedScaleLevel: 3,
+  multiscaleLevels: [
+    [100, 3, 100, 100, 100],
+    [100, 3, 50, 50, 50],
+    [100, 3, 25, 25, 25],
+    [100, 3, 12, 12, 12],
+  ],
 };
 
 describe("ChannelSlice", () => {
@@ -163,6 +174,36 @@ describe("ChannelSlice", () => {
     });
   });
 
+  describe("updateVolumeScales", () => {
+    it("sets loaded data and initializes target scale level", () => {
+      const { result } = renderHook(() => useViewerStateStore());
+      act(() => {
+        useViewerStateStore.getState().updateVolumeScales(MOCK_VOLUME_LOAD_RESULT);
+      });
+      expect(result.current.multiscaleLevels).toEqual(MOCK_VOLUME_LOAD_RESULT.multiscaleLevels);
+      expect(result.current.loadedScaleLevel).toBe(MOCK_VOLUME_LOAD_RESULT.loadedScaleLevel);
+      expect(result.current.targetScaleLevel).toBe(MOCK_VOLUME_LOAD_RESULT.loadedScaleLevel);
+    });
+
+    it("does not change target scale level when set", () => {
+      const { result } = renderHook(() => useViewerStateStore());
+      act(() => {
+        useViewerStateStore.getState().setTargetScaleLevel(2);
+        useViewerStateStore.getState().updateVolumeScales(MOCK_VOLUME_LOAD_RESULT);
+      });
+      expect(result.current.targetScaleLevel).toBe(2);
+    });
+
+    it("clamps target scale level to loaded scales", () => {
+      const { result } = renderHook(() => useViewerStateStore());
+      act(() => {
+        useViewerStateStore.getState().setTargetScaleLevel(5);
+        useViewerStateStore.getState().updateVolumeScales(MOCK_VOLUME_LOAD_RESULT);
+      });
+      expect(result.current.targetScaleLevel).toBe(3);
+    });
+  });
+
   describe("state subscribers", () => {
     describe("resets channel settings when dataset changes", () => {
       it("defaults to white for single-channel datasets", async () => {
@@ -245,6 +286,33 @@ describe("ChannelSlice", () => {
       });
       expect(result.current.channelSettings).toEqual(initialChannelSettings);
     });
+
+    it("clears loaded multiscale info on dataset change", async () => {
+      const { result } = renderHook(() => useViewerStateStore());
+      act(() => {
+        useViewerStateStore.getState().updateVolumeScales(MOCK_VOLUME_LOAD_RESULT);
+      });
+      expect(result.current.multiscaleLevels).toEqual(MOCK_VOLUME_LOAD_RESULT.multiscaleLevels);
+      expect(result.current.loadedScaleLevel).toBe(MOCK_VOLUME_LOAD_RESULT.loadedScaleLevel);
+      await setDatasetAsync(result, MOCK_DATASET);
+      expect(result.current.multiscaleLevels).toEqual([]);
+      expect(result.current.loadedScaleLevel).toBe(null);
+    });
+
+    it("clears selected scale level on collection change", () => {
+      const { result } = renderHook(() => useViewerStateStore());
+      act(() => {
+        useViewerStateStore.getState().setUseExactScaleLevel(true);
+        useViewerStateStore.getState().setTargetScaleLevel(3);
+      });
+      expect(result.current.useExactScaleLevel).toBe(true);
+      expect(result.current.targetScaleLevel).toBe(3);
+      act(() => {
+        useViewerStateStore.getState().setCollection(MOCK_COLLECTION);
+      });
+      expect(result.current.useExactScaleLevel).toBe(false);
+      expect(result.current.targetScaleLevel).toBe(null);
+    });
   });
 
   describe("updateChannelSettings", () => {
@@ -323,6 +391,22 @@ describe("ChannelSlice", () => {
         const serialized = serializeChannelSlice({ channelSettings: CHANNEL_SETTINGS });
         expect(serialized).to.deep.equal(SERIALIZED_CHANNEL_SETTINGS);
       });
+
+      it("skips scale level when not enabled", () => {
+        const serialized = serializeChannelSlice({
+          useExactScaleLevel: false,
+          targetScaleLevel: 0,
+        });
+        expect(serialized).to.not.have.property(UrlParam.TARGET_SCALE_LEVEL);
+      });
+
+      it("serializes scale level", () => {
+        const serialized = serializeChannelSlice({
+          useExactScaleLevel: true,
+          targetScaleLevel: 0,
+        });
+        expect(serialized[UrlParam.TARGET_SCALE_LEVEL]).to.equal("0");
+      });
     });
 
     describe("loadChannelSliceFromParams", () => {
@@ -337,6 +421,17 @@ describe("ChannelSlice", () => {
         });
 
         expect(result.current.channelSettings).to.deep.equal(CHANNEL_SETTINGS);
+      });
+
+      it("deserializes scale level", () => {
+        const { result } = renderHook(() => useViewerStateStore());
+        const searchParams = new URLSearchParams({
+          [UrlParam.TARGET_SCALE_LEVEL]: "0",
+        });
+        act(() => {
+          loadChannelSliceFromParams(result.current, searchParams);
+        });
+        expect(result.current.targetScaleLevel).to.equal(0);
       });
     });
 

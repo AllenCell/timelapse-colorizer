@@ -35,6 +35,7 @@ import {
 } from "src/colorizer/constants";
 import type Dataset from "src/colorizer/Dataset";
 import {
+  type BackdropChannelLoadResult,
   DrawMode,
   FeatureDataType,
   type FrameLoadResult,
@@ -537,6 +538,10 @@ export default class ColorizeCanvas2D implements IInnerRenderCanvas {
   }
 
   public setOnVolumeLoadCallback(_callback: (result: VolumeLoadResult) => void): void {
+    // no-op
+  }
+
+  public setOnBackdropChannelLoadCallback(_callback: (result: BackdropChannelLoadResult) => void): void {
     // no-op
   }
 

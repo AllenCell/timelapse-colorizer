@@ -111,6 +111,7 @@ export type RenderCanvasStateParams = {
   interpolate3d: boolean;
   backgroundColor: Color;
   useAutoBackgroundColor: boolean;
+  targetScaleLevel: number | null;
 };
 
 /** Subset of RenderCanvasStateParams used for colorization. */
