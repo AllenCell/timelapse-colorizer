@@ -719,6 +719,7 @@ export function getTrackPathRenderInfo(
   }
 
   const trackStepIdx = currentFrame - track.startTime();
+  const maxSegmentCount = track.duration() - 1;
   let endingInstance;
   let startingInstance;
   if (params.showAllTrackPathPastSteps) {
@@ -728,9 +729,9 @@ export function getTrackPathRenderInfo(
   }
 
   if (params.showAllTrackPathFutureSteps) {
-    endingInstance = track.duration();
+    endingInstance = maxSegmentCount;
   } else {
-    endingInstance = Math.min(trackStepIdx + params.trackPathFutureSteps, track.duration());
+    endingInstance = Math.min(trackStepIdx + params.trackPathFutureSteps, maxSegmentCount);
   }
 
   // Check if the path should be hidden entirely because it is outside of the
