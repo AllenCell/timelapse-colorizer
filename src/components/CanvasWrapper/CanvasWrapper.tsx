@@ -11,6 +11,7 @@ import {
   LoadTroubleshooting,
   type PixelIdInfo,
   TabType,
+  ViewMode,
 } from "src/colorizer/types";
 import type CanvasOverlay from "src/colorizer/viewport/CanvasOverlay";
 import type { AlertBannerProps } from "src/components/Banner";
@@ -135,6 +136,7 @@ export default function CanvasWrapper(inputProps: CanvasWrapperProps): ReactElem
   const useExactScaleLevel = useViewerStateStore((state) => state.useExactScaleLevel);
   const targetScaleLevel = useViewerStateStore((state) => state.targetScaleLevel);
   const loadedScaleLevel = useViewerStateStore((state) => state.loadedScaleLevel);
+  const viewMode = useViewerStateStore((state) => state.viewMode);
 
   const isAnnotationModeEnabled = props.annotationState.isAnnotationModeEnabled;
 
@@ -146,7 +148,8 @@ export default function CanvasWrapper(inputProps: CanvasWrapperProps): ReactElem
   const [lastClickPosition, setLastClickPosition] = useState<[number, number]>([0, 0]);
 
   const isFrameLoading = pendingFrame !== currentFrame;
-  const isScaleLevelLoading = useExactScaleLevel ? targetScaleLevel !== loadedScaleLevel : false;
+  const is3dScaleLevelLoading =
+    viewMode === ViewMode.VIEW_3D && useExactScaleLevel ? targetScaleLevel !== loadedScaleLevel : false;
   const loadProgress = props.loading ? props.loadingProgress : null;
 
   // Add subscriber so canvas parameters are updated when the state changes.
@@ -654,7 +657,7 @@ export default function CanvasWrapper(inputProps: CanvasWrapperProps): ReactElem
           </AnnotationModeContainer>
         )
       }
-      <LoadingSpinner loading={props.loading || isFrameLoading || isScaleLevelLoading} progress={loadProgress}>
+      <LoadingSpinner loading={props.loading || isFrameLoading || is3dScaleLevelLoading} progress={loadProgress}>
         <RightClickContextMenu items={contextMenuItems}>
           <div ref={canvasPlaceholderRef}></div>
         </RightClickContextMenu>
