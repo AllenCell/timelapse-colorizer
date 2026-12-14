@@ -100,6 +100,8 @@ export default class TrackPath3D {
       return;
     }
     for (const lineObject of [this.lineObject, this.lineOverlayObject]) {
+      // THIS TRAVERSE AND DISPOSE IS A WORKAROUND FOR SOMETHING THAT
+      // NEEDS FIXING IN VOLE-CORE:
       // In Vole’s Line3d.setLineVertexData, dispose the existing geometry before
       // replacing its attributes, not only when the buffer grows:
       //   this.lineMesh.geometry.dispose();
@@ -108,8 +110,7 @@ export default class TrackPath3D {
       //     this.bufferSize = newBufferSize;
       //   }
       //   this.lineMesh.geometry.setPositions(positions);
-
-      // Set colors as before.
+      // Then proceed to set colors as before.
       //
       // Then this app could remove the following TrackPath3D traversal.
 
