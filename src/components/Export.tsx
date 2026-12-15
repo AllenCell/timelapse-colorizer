@@ -4,6 +4,7 @@ import React, { type ReactElement, useCallback, useContext, useEffect, useMemo, 
 import styled from "styled-components";
 import { Vector2 } from "three";
 import { clamp } from "three/src/math/MathUtils";
+import { useLocalStorage } from "usehooks-ts";
 
 import { ViewMode } from "src/colorizer";
 import type CanvasRecorder from "src/colorizer/recorders/CanvasRecorder";
@@ -44,6 +45,14 @@ const enum ExportHtmlIds {
   FPS_INPUT = "export-modal-fps-input",
   VIDEO_QUALITY_RADIO = "export-modal-video-quality-radio",
   IMAGE_FILENAME_INPUT = "export-modal-image-filename-input",
+}
+
+const enum ExportLocalStorageKeys {
+  FPS = "export-fps",
+  VIDEO_BITRATE = "export-video-bitrate",
+  RECORDING_MODE = "export-recording-mode",
+  DIMENSIONS_INPUT = "export-dimensions-input",
+  USE_VIEWPORT_SIZE = "export-use-viewport-size",
 }
 
 type ExportButtonProps = {
@@ -184,7 +193,10 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
   const [isRecording, _setIsRecording] = useState(false);
   const [isPlayingCloseAnimation, setIsPlayingCloseAnimation] = useState(false);
 
-  const [recordingMode, setRecordingMode] = useState(RecordingMode.SCREENSHOT);
+  const [recordingMode, _setRecordingMode] = useLocalStorage(
+    ExportLocalStorageKeys.RECORDING_MODE,
+    RecordingMode.SCREENSHOT
+  );
   const recorder = useRef<CanvasRecorder | null>(null);
   const [errorText, setErrorText] = useState<null | string>(null);
 
@@ -193,8 +205,11 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
   const [customMin, setCustomMin] = useState(0);
   const [customMax, setCustomMax] = useState(props.totalFrames - 1);
 
-  const [useCurrentViewportSize, setUseCurrentViewportSize] = useState(true);
-  const [dimensionsInput, setDimensionsInput] = useState([1, 1]);
+  const [useCurrentViewportSize, setUseCurrentViewportSize] = useLocalStorage(
+    ExportLocalStorageKeys.USE_VIEWPORT_SIZE,
+    true
+  );
+  const [dimensionsInput, setDimensionsInput] = useLocalStorage(ExportLocalStorageKeys.DIMENSIONS_INPUT, [1, 1]);
   const [aspectRatio, setAspectRatio] = useState<number | null>(dimensionsInput[0] / dimensionsInput[1]);
   const pixelRatio = getPixelRatio();
 
@@ -243,8 +258,11 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
   const [imagePrefix, setImagePrefix] = useState(defaultImagePrefix);
   const [useDefaultImagePrefix, setUseDefaultImagePrefix] = useState(true);
   const [frameIncrement, setFrameIncrement] = useState(1);
-  const [fps, setFps] = useState(12);
-  const [videoBitsPerSecond, setVideoBitsPerSecond] = useState(VideoBitrate.MEDIUM);
+  const [fps, setFps] = useLocalStorage(ExportLocalStorageKeys.FPS, 12);
+  const [videoBitsPerSecond, setVideoBitsPerSecond] = useLocalStorage(
+    ExportLocalStorageKeys.VIDEO_BITRATE,
+    VideoBitrate.HIGH
+  );
 
   const [percentComplete, setPercentComplete] = useState(0);
 
