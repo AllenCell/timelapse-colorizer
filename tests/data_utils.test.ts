@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { type Dataset, Track } from "src/colorizer";
 import { LabelType } from "src/colorizer/AnnotationData";
 import { type FeatureThreshold, ThresholdType } from "src/colorizer/types";
 import {
   buildFrameToGlobalIdLookup,
+  computeTrackLinePointsAndIds,
   getIntervals,
   getKeyFromName,
   getLabelTypeFromParsedCsv,
@@ -356,6 +358,73 @@ describe("data_utils", () => {
       const values = [10, 20, NaN, NaN, NaN, Infinity];
       const result = getMovingAverage(values, 3, true);
       expect(result).to.deep.equal([15, 15, 20, NaN, NaN, NaN]);
+    });
+  });
+
+  describe("computeTrackLine", () => {
+    const mockDataset = {
+      getCentroid(id: number) {
+        return [id, id, id];
+      },
+    } as unknown as Dataset;
+
+    function createTrack(ids: number[], timestamps: number[]): Track {
+      const positions = ids.flatMap((id) => [id, id, id]);
+      return new Track(0, timestamps, ids, positions, []);
+    }
+
+    it("returns empty ids and points for empty track", () => {
+      const emptyTrack = createTrack([], []);
+      const { ids, points } = computeTrackLinePointsAndIds(mockDataset, emptyTrack, false);
+      expect(ids).to.deep.equal([]);
+      expect(points).to.deep.equal(new Float32Array([]));
+    });
+
+    it("returns empty ids and points for single-timestamp track", () => {
+      const oneTimestampTrack = createTrack([5], [0]);
+      const { ids, points } = computeTrackLinePointsAndIds(mockDataset, oneTimestampTrack, false);
+      expect(ids).to.deep.equal([]);
+      expect(points).to.deep.equal(new Float32Array([]));
+    });
+
+    it("returns two vertices for two-timestamp track", () => {
+      const twoTimestampTrack = createTrack([5, 6], [0, 1]);
+      const { ids, points } = computeTrackLinePointsAndIds(mockDataset, twoTimestampTrack, false);
+      expect(ids).to.deep.equal([5, 6]);
+      expect(points).to.deep.equal(new Float32Array([5, 5, 5, 6, 6, 6]));
+    });
+
+    it("returns four vertices for three-timestamp track", () => {
+      const threeTimestampTrack = createTrack([5, 6, 7], [0, 1, 2]);
+      const { ids, points } = computeTrackLinePointsAndIds(mockDataset, threeTimestampTrack, false);
+      expect(ids).to.deep.equal([5, 6, 6, 7]);
+      expect(points).to.deep.equal(new Float32Array([5, 5, 5, 6, 6, 6, 6, 6, 6, 7, 7, 7]));
+    });
+
+    it("joins missing time steps when showDiscontinuities is false", () => {
+      const track = createTrack([5, 7, 9], [0, 2, 4]);
+      const { ids } = computeTrackLinePointsAndIds(mockDataset, track, false);
+      // Line segments drawn from 5 -> 7 and 7 -> 9
+      // prettier-ignore
+      expect(ids).to.deep.equal([
+        5, 5, 
+        5, 7, 
+        7, 7,
+        7, 9
+      ]);
+    });
+
+    it("creates breaks for missing time steps when showDiscontinuities is true", () => {
+      const track = createTrack([5, 7, 9], [0, 2, 4]);
+      const { ids } = computeTrackLinePointsAndIds(mockDataset, track, true);
+      // No line segments between IDs
+      // prettier-ignore
+      expect(ids).to.deep.equal([
+        5, 5, 
+        5, 5,
+        7, 7,
+        7, 7
+      ]);
     });
   });
 });
