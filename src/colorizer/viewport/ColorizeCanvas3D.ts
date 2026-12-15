@@ -11,7 +11,7 @@ import {
   type TiffLoader,
   VectorArrows3d,
   View3d,
-  type Volume,
+  Volume,
   VolumeLoaderContext,
   type WorkerLoader,
 } from "@aics/vole-core";
@@ -462,11 +462,9 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
 
       volume.setLut(channelIndex, lut);
     }
-    if (volume.isLoaded()) {
-      this.view3d.updateActiveChannels(volume);
-      this.view3d.updateLuts(volume);
-      this.view3d.redraw();
-    }
+    this.view3d.updateActiveChannels(volume);
+    this.view3d.updateLuts(volume);
+    this.view3d.redraw();
   }
 
   private handleChannelUpdate(prevParams: RenderCanvasStateParams | null, params: RenderCanvasStateParams): boolean {
@@ -743,20 +741,23 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
     const loadSpec = new LoadSpec();
     loadSpec.time = this.params.pendingFrame;
     const segChannel = this.params.dataset?.frames3d?.segmentations?.[0]?.channelIndex;
-    const volume = await this.loader.createVolume(loadSpec, (v: Volume, channelIndex: number) => {
+    const volume = new Volume(this.loader, loadSpec);
+
+    // When channels are loaded, configure seg + backdrop channels and update
+    // view3d.
+    volume.addEventListener("loadChannel", ({ volume: v, channelIndex }) => {
       const currentVol = v;
 
-      this.view3d.onVolumeData(currentVol, [channelIndex]);
+      this.view3d.onVolumeData({ volume: currentVol, channelIndex });
+      // Configure seg channel
       if (channelIndex === segChannel) {
         this.view3d.setVolumeChannelEnabled(currentVol, channelIndex, this.params?.showSegmentations ?? true);
         this.configureColorizeFeature(currentVol, channelIndex);
         this.params && this.view3d.setSelectedIDs(this.params.isSelectedLut);
-      } else {
-        this.view3d.setVolumeChannelEnabled(currentVol, channelIndex, false);
       }
       this.view3d.updateActiveChannels(currentVol);
       this.view3d.updateLuts(currentVol);
-
+      // Configure backdrop channels
       if (this.params && this.backdropIndexToAbsoluteChannelIndex) {
         this.updateVolumeChannels(volume, this.params.channelSettings, this.backdropIndexToAbsoluteChannelIndex);
         this.onLoadedChannel(currentVol, channelIndex, this.backdropIndexToAbsoluteChannelIndex);
@@ -772,7 +773,10 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
     );
 
     if (segChannel !== undefined) {
+      // Load the segmentation channel
+      loadSpec.channels = [...(loadSpec.channels ?? []), segChannel];
       this.view3d.setVolumeChannelOptions(volume, segChannel, {
+        enabled: true,
         isosurfaceEnabled: false,
         isosurfaceOpacity: 1.0,
         color: [1, 1, 1],
@@ -797,7 +801,7 @@ export class ColorizeCanvas3D implements IInnerRenderCanvas {
     // 0,75,255
     // this.view3d.setGamma(volume, 0, 75, 255);
 
-    await this.loader.loadVolumeData(volume);
+    await volume.load();
     return volume;
   }
 
