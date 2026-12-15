@@ -92,10 +92,9 @@ export default class TrackPath2D {
       return;
     }
     let geometry = this.line.geometry;
-    // Reuse the same geometry object unless the buffer size is too small.
-    // See https://threejs.org/manual/#en/how-to-update-things
+    // Reset Three.js's cached instanced-buffer capacity before replacing attributes.
+    geometry.dispose();
     if (points.length > this.lineBufferSize) {
-      geometry.dispose();
       geometry = new LineSegmentsGeometry();
       this.lineBufferSize = points.length;
     }

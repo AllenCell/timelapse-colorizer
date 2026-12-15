@@ -590,7 +590,7 @@ export function computeTrackLinePointsAndIds(
 
   let lastValidId = track.ids[0];
   let lastValidTime = track.times[0];
-  for (let i = 1; i <= track.duration(); i++) {
+  for (let i = 1; i < track.duration(); i++) {
     const absTime = i + track.startTime();
 
     const srcId = lastValidId;
@@ -696,7 +696,7 @@ export function getLineUpdateFlags(
  *    corresponding with the current frame in the track).
  *  - `startingInstance`: The index of the first path instance to show, where an
  *    instance is a line segment between two frames.
- *  - `endingInstance`: The index of the last path instance to show.
+ *  - `endingInstance`: The exclusive end index of the visible path instances.
  */
 export function getTrackPathRenderInfo(
   params: TrackPathParams | null,
@@ -709,7 +709,7 @@ export function getTrackPathRenderInfo(
 } {
   const track = params?.track;
   // Show nothing if track doesn't exist or doesn't have centroid data
-  if (!track || !track.centroids || !params?.showTrackPath) {
+  if (!track || track.centroids.length === 0 || !params?.showTrackPath) {
     return {
       rampScale: 1,
       rampOffset: 0,
@@ -719,6 +719,7 @@ export function getTrackPathRenderInfo(
   }
 
   const trackStepIdx = currentFrame - track.startTime();
+  const segmentCount = track.duration() - 1;
   let endingInstance;
   let startingInstance;
   if (params.showAllTrackPathPastSteps) {
@@ -728,9 +729,9 @@ export function getTrackPathRenderInfo(
   }
 
   if (params.showAllTrackPathFutureSteps) {
-    endingInstance = track.duration();
+    endingInstance = segmentCount;
   } else {
-    endingInstance = Math.min(trackStepIdx + params.trackPathFutureSteps, track.duration());
+    endingInstance = Math.min(trackStepIdx + params.trackPathFutureSteps, segmentCount);
   }
 
   // Check if the path should be hidden entirely because it is outside of the

@@ -1,5 +1,6 @@
 import { Line3d } from "@aics/vole-core";
-import { Color, Vector3 } from "three";
+import { Color, type Object3D, Vector3 } from "three";
+import type { LineSegments2 } from "three/addons/lines/LineSegments2";
 
 import type Track from "src/colorizer/Track";
 import { TrackPathColorMode } from "src/colorizer/types";
@@ -13,6 +14,10 @@ import {
 import type { TrackPathParams } from "./types";
 
 const FEATURE_BASE_COLOR = new Color("#ffffff");
+
+function isLineSegments2(object: Object3D): object is LineSegments2 {
+  return "isLineSegments2" in object && object.isLineSegments2 === true;
+}
 
 /**
  * Manages the rendering of a 3D track path (trajectory) line in the 3D viewport,
@@ -95,6 +100,28 @@ export default class TrackPath3D {
       return;
     }
     for (const lineObject of [this.lineObject, this.lineOverlayObject]) {
+      // THIS TRAVERSE AND DISPOSE IS A WORKAROUND FOR SOMETHING THAT
+      // NEEDS FIXING IN VOLE-CORE:
+      // https://github.com/AllenCell/vole-core/issues/525
+      // In Vole’s Line3d.setLineVertexData, dispose the existing geometry before
+      // replacing its attributes, not only when the buffer grows:
+      //   this.lineMesh.geometry.dispose();
+      //   if (newBufferSize > this.bufferSize) {
+      //     this.lineMesh.geometry = new LineSegmentsGeometry();
+      //     this.bufferSize = newBufferSize;
+      //   }
+      //   this.lineMesh.geometry.setPositions(positions);
+      // Then proceed to set colors as before.
+      //
+      // Then this app could remove the following TrackPath3D traversal.
+
+      // Releasing the geometry resets Three.js's cached instanced-buffer capacity.
+      lineObject.get3dObject().traverse((object) => {
+        if (isLineSegments2(object)) {
+          object.geometry.dispose();
+        }
+      });
+
       lineObject.setLineVertexData(points, colors);
     }
   }
