@@ -154,13 +154,13 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
 
   const enum RangeMode {
     ALL,
-    CURRENT,
     CUSTOM,
   }
 
   const enum RecordingMode {
+    SCREENSHOT,
     IMAGE_SEQUENCE,
-    VIDEO_MP4,
+    VIDEO,
   }
 
   // Static convenience method for creating simple modals + notifications.
@@ -184,7 +184,7 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
   const [isRecording, _setIsRecording] = useState(false);
   const [isPlayingCloseAnimation, setIsPlayingCloseAnimation] = useState(false);
 
-  const [recordingMode, _setRecordingMode] = useState(RecordingMode.IMAGE_SEQUENCE);
+  const [recordingMode, setRecordingMode] = useState(RecordingMode.SCREENSHOT);
   const recorder = useRef<CanvasRecorder | null>(null);
   const [errorText, setErrorText] = useState<null | string>(null);
 
@@ -201,7 +201,7 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
   const exportOptions = useMemo<ExportOptions>(
     () => ({
       // Some video codecs require even dimensions.
-      enforceEven: recordingMode === RecordingMode.VIDEO_MP4,
+      enforceEven: recordingMode === RecordingMode.VIDEO,
       showHeader: showHeaderDuringExport,
       showFooter: showLegendDuringExport,
     }),
@@ -269,15 +269,6 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
     syncViewportSize();
   }, [isModalOpen, syncViewportSize]);
 
-  // Override setRecordingMode when switching to video; users should not choose current frame only
-  // (since exporting the current frame only as a video doesn't really make sense.)
-  const setRecordingMode = (mode: RecordingMode): void => {
-    _setRecordingMode(mode);
-    if (mode === RecordingMode.VIDEO_MP4 && rangeMode === RangeMode.CURRENT) {
-      setRangeMode(RangeMode.ALL);
-    }
-  };
-
   // Override setIsLoadModalOpen to store the current frame whenever the modal opens.
   // This is so we can reset to it when the modal is closed.
   const setIsModalOpen = (isOpen: boolean): void => {
@@ -301,7 +292,7 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
 
   const getImagePrefix = (): string => {
     if (useDefaultImagePrefix) {
-      if (recordingMode === RecordingMode.IMAGE_SEQUENCE) {
+      if (recordingMode === RecordingMode.IMAGE_SEQUENCE || recordingMode === RecordingMode.SCREENSHOT) {
         // Add separator between prefix and frame number
         return defaultImagePrefix + "-";
       } else {
@@ -387,19 +378,21 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
 
     /** Min and max are both inclusive */
     let min: number, max: number;
-    switch (rangeMode) {
-      case RangeMode.ALL:
-        min = 0;
-        max = props.totalFrames - 1;
-        break;
-      case RangeMode.CURRENT:
-        min = currentFrame;
-        max = currentFrame;
-        break;
-      case RangeMode.CUSTOM:
-        // Clamp range values in case of unsafe input
-        min = clamp(customMin, 0, props.totalFrames - 1);
-        max = clamp(customMax, min, props.totalFrames - 1);
+    if (recordingMode === RecordingMode.SCREENSHOT) {
+      min = currentFrame;
+      max = currentFrame;
+    } else {
+      switch (rangeMode) {
+        default:
+        case RangeMode.ALL:
+          min = 0;
+          max = props.totalFrames - 1;
+          break;
+        case RangeMode.CUSTOM:
+          // Clamp range values in case of unsafe input
+          min = clamp(customMin, 0, props.totalFrames - 1);
+          max = clamp(customMax, min, props.totalFrames - 1);
+      }
     }
 
     const canvas = props.canvas;
@@ -435,7 +428,10 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
         setIsPlayingCloseAnimation(true);
         setTimeout(() => stopRecording(true), 750);
         triggerAnalyticsEvent(AnalyticsEvent.EXPORT_COMPLETE, {
-          exportFormat: recordingMode === RecordingMode.IMAGE_SEQUENCE ? "png" : "mp4",
+          exportFormat:
+            recordingMode === RecordingMode.IMAGE_SEQUENCE || recordingMode === RecordingMode.SCREENSHOT
+              ? "png"
+              : "mp4",
         });
       },
       onRecordedFrame: (frame: number) => {
@@ -447,10 +443,11 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
 
     // Initialize different recorders based on the provided options.
     switch (recordingMode) {
-      case RecordingMode.VIDEO_MP4:
+      case RecordingMode.VIDEO:
         recorder.current = new Mp4VideoRecorder(props.setFrame, () => props.canvas.canvas, recordingOptions);
         break;
       case RecordingMode.IMAGE_SEQUENCE:
+      case RecordingMode.SCREENSHOT:
       default:
         recorder.current = new ImageSequenceRecorder(props.setFrame, () => props.canvas.canvas, recordingOptions);
         break;
@@ -631,97 +628,97 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
               onChange={(e) => setRecordingMode(e.target.value)}
               disabled={isRecording}
             >
-              <CustomRadio value={RecordingMode.IMAGE_SEQUENCE}>PNG image sequence</CustomRadio>
+              <CustomRadio value={RecordingMode.SCREENSHOT}>Screenshot</CustomRadio>
               {/* Optional tooltip here in case WebCodecs API is not enabled. */}
               <Tooltip
                 title={"Video recording isn't supported by this browser."}
                 open={isWebCodecsEnabled ? false : undefined}
                 trigger={TOOLTIP_TRIGGER}
               >
-                <CustomRadio value={RecordingMode.VIDEO_MP4} disabled={isRecording || !isWebCodecsEnabled}>
-                  MP4 video
+                <CustomRadio value={RecordingMode.VIDEO} disabled={isRecording || !isWebCodecsEnabled}>
+                  Video
                 </CustomRadio>
               </Tooltip>
+              <CustomRadio value={RecordingMode.IMAGE_SEQUENCE}>Image Sequence</CustomRadio>
             </ExportModeRadioGroup>
           </FlexColumnAlignCenter>
 
-          {/* Range options (All/Current Frame/Custom) */}
-          <Card size="small" title="Frame range">
-            <MaxWidthRadioGroup
-              // TODO: Use fieldset + label to align with accessibility standards
-              value={rangeMode}
-              onChange={(e: RadioChangeEvent) => {
-                setRangeMode(e.target.value);
-              }}
-              disabled={isRecording}
-              id={ExportHtmlIds.FRAME_RANGE_RADIO}
-            >
-              <Space direction="vertical">
-                <Radio value={RangeMode.ALL}>
-                  All frames{" "}
-                  {rangeMode === RangeMode.ALL && (
-                    <span style={{ color: theme.color.text.hint, marginLeft: "4px" }}>
-                      ({props.totalFrames} frames total)
-                    </span>
-                  )}
-                </Radio>
-                <Radio value={RangeMode.CURRENT} disabled={isRecording || recordingMode === RecordingMode.VIDEO_MP4}>
-                  Current frame only
-                </Radio>
-                <Radio value={RangeMode.CUSTOM}>Custom range</Radio>
+          {/* Range options (All/Custom) -- only shown in sequence/video mode*/}
+          {(recordingMode === RecordingMode.IMAGE_SEQUENCE || recordingMode === RecordingMode.VIDEO) && (
+            <Card size="small" title="Frame range">
+              <MaxWidthRadioGroup
+                // TODO: Use fieldset + label to align with accessibility standards
+                value={rangeMode}
+                onChange={(e: RadioChangeEvent) => {
+                  setRangeMode(e.target.value);
+                }}
+                disabled={isRecording}
+                id={ExportHtmlIds.FRAME_RANGE_RADIO}
+              >
+                <Space direction="vertical">
+                  <Radio value={RangeMode.ALL}>
+                    All frames{" "}
+                    {rangeMode === RangeMode.ALL && (
+                      <span style={{ color: theme.color.text.hint, marginLeft: "4px" }}>
+                        ({props.totalFrames} frames total)
+                      </span>
+                    )}
+                  </Radio>
+                  <Radio value={RangeMode.CUSTOM}>Custom range</Radio>
 
-                {rangeMode === RangeMode.CUSTOM ? (
-                  // Render the custom range input in the radio list if selected
-                  <SettingsContainer indentPx={CARD_SETTINGS_INDENT_PX}>
-                    <SettingsItem label="Range" htmlFor={ExportHtmlIds.FRAME_CUSTOM_RANGE_INPUT}>
-                      <HorizontalDiv>
-                        <InputNumber
-                          id={ExportHtmlIds.FRAME_CUSTOM_RANGE_INPUT}
-                          style={{ width: 60 }}
-                          aria-label="min frame"
-                          controls={false}
-                          min={0}
-                          max={props.totalFrames - 1}
-                          value={customMin}
-                          onChange={(value) => value && setCustomMin(value)}
-                          disabled={isRecording}
-                        />
-                        <p>-</p>
-                        <InputNumber
-                          style={{ width: 60 }}
-                          aria-label="max frame"
-                          controls={false}
-                          min={customMin}
-                          max={props.totalFrames - 1}
-                          value={customMax}
-                          onChange={(value) => value && setCustomMax(value)}
-                          disabled={isRecording}
-                        />
-                        <p>of {props.totalFrames - 1}</p>
-                      </HorizontalDiv>
-                    </SettingsItem>
-                    <SettingsItem
-                      label="Frame increment"
-                      htmlFor={ExportHtmlIds.FRAME_CUSTOM_RANGE_FRAME_INCREMENT_INPUT}
-                    >
-                      <FlexRow $gap={6} style={{ alignItems: "flex-start" }}>
-                        <SpinBox
-                          id={ExportHtmlIds.FRAME_CUSTOM_RANGE_FRAME_INCREMENT_INPUT}
-                          value={frameIncrement}
-                          onChange={setFrameIncrement}
-                          min={1}
-                          max={props.totalFrames - 1}
-                          disabled={isRecording}
-                          width="140px"
-                        />
-                        <p style={{ color: theme.color.text.hint }}>({customRangeFrames} frames total)</p>
-                      </FlexRow>
-                    </SettingsItem>
-                  </SettingsContainer>
-                ) : null}
-              </Space>
-            </MaxWidthRadioGroup>
-          </Card>
+                  {rangeMode === RangeMode.CUSTOM ? (
+                    // Render the custom range input in the radio list if selected
+                    <SettingsContainer indentPx={CARD_SETTINGS_INDENT_PX}>
+                      <SettingsItem label="Range" htmlFor={ExportHtmlIds.FRAME_CUSTOM_RANGE_INPUT}>
+                        <HorizontalDiv>
+                          <InputNumber
+                            id={ExportHtmlIds.FRAME_CUSTOM_RANGE_INPUT}
+                            style={{ width: 60 }}
+                            aria-label="min frame"
+                            controls={false}
+                            min={0}
+                            max={props.totalFrames - 1}
+                            value={customMin}
+                            onChange={(value) => value && setCustomMin(value)}
+                            disabled={isRecording}
+                          />
+                          <p>-</p>
+                          <InputNumber
+                            style={{ width: 60 }}
+                            aria-label="max frame"
+                            controls={false}
+                            min={customMin}
+                            max={props.totalFrames - 1}
+                            value={customMax}
+                            onChange={(value) => value && setCustomMax(value)}
+                            disabled={isRecording}
+                          />
+                          <p>of {props.totalFrames - 1}</p>
+                        </HorizontalDiv>
+                      </SettingsItem>
+                      <SettingsItem
+                        label="Frame increment"
+                        htmlFor={ExportHtmlIds.FRAME_CUSTOM_RANGE_FRAME_INCREMENT_INPUT}
+                      >
+                        <FlexRow $gap={6} style={{ alignItems: "flex-start" }}>
+                          <SpinBox
+                            id={ExportHtmlIds.FRAME_CUSTOM_RANGE_FRAME_INCREMENT_INPUT}
+                            value={frameIncrement}
+                            onChange={setFrameIncrement}
+                            min={1}
+                            max={props.totalFrames - 1}
+                            disabled={isRecording}
+                            width="140px"
+                          />
+                          <p style={{ color: theme.color.text.hint }}>({customRangeFrames} frames total)</p>
+                        </FlexRow>
+                      </SettingsItem>
+                    </SettingsContainer>
+                  ) : null}
+                </Space>
+              </MaxWidthRadioGroup>
+            </Card>
+          )}
           <Card size="small" title={"Dimensions"}>
             <SettingsContainer gapPx={6} indentPx={CARD_SETTINGS_INDENT_PX}>
               <SettingsItem
@@ -817,7 +814,7 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
           </Card>
 
           <SettingsContainer indentPx={SETTINGS_INDENT_PX} gapPx={6}>
-            {recordingMode === RecordingMode.VIDEO_MP4 && (
+            {recordingMode === RecordingMode.VIDEO && (
               <>
                 <SettingsItem label="Frames per second" htmlFor={ExportHtmlIds.FPS_INPUT}>
                   <FlexRow $gap={6} style={{ alignItems: "flex-start", paddingTop: 4 }}>
@@ -861,7 +858,11 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
                   value={getImagePrefix()}
                   disabled={isRecording}
                 />
-                <p>{recordingMode === RecordingMode.IMAGE_SEQUENCE ? "#.png" : ".mp4"}</p>
+                <p>
+                  {recordingMode === RecordingMode.IMAGE_SEQUENCE || recordingMode === RecordingMode.SCREENSHOT
+                    ? "#.png"
+                    : ".mp4"}
+                </p>
                 <Button
                   disabled={isRecording || useDefaultImagePrefix}
                   onClick={() => {
