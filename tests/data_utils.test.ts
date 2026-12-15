@@ -368,36 +368,41 @@ describe("data_utils", () => {
       },
     } as unknown as Dataset;
 
+    function createTrack(ids: number[], timestamps: number[]): Track {
+      const positions = ids.flatMap((id) => [id, id, id]);
+      return new Track(0, timestamps, ids, positions, []);
+    }
+
     it("returns empty ids and points for empty track", () => {
-      const emptyTrack = new Track(0, [], [], [], []);
+      const emptyTrack = createTrack([], []);
       const { ids, points } = computeTrackLinePointsAndIds(mockDataset, emptyTrack, false);
       expect(ids).to.deep.equal([]);
       expect(points).to.deep.equal(new Float32Array([]));
     });
 
     it("returns empty ids and points for single-timestamp track", () => {
-      const oneTimestampTrack = new Track(0, [0], [5], [5, 5, 5], []);
+      const oneTimestampTrack = createTrack([5], [0]);
       const { ids, points } = computeTrackLinePointsAndIds(mockDataset, oneTimestampTrack, false);
       expect(ids).to.deep.equal([]);
       expect(points).to.deep.equal(new Float32Array([]));
     });
 
     it("returns two vertices for two-timestamp track", () => {
-      const twoTimestampTrack = new Track(0, [0, 1], [5, 6], [5, 5, 5, 6, 6, 6], []);
+      const twoTimestampTrack = createTrack([5, 6], [0, 1]);
       const { ids, points } = computeTrackLinePointsAndIds(mockDataset, twoTimestampTrack, false);
       expect(ids).to.deep.equal([5, 6]);
       expect(points).to.deep.equal(new Float32Array([5, 5, 5, 6, 6, 6]));
     });
 
     it("returns four vertices for three-timestamp track", () => {
-      const threeTimestampTrack = new Track(0, [0, 1, 2], [5, 6, 7], [5, 5, 5, 6, 6, 6, 7, 7, 7], []);
+      const threeTimestampTrack = createTrack([5, 6, 7], [0, 1, 2]);
       const { ids, points } = computeTrackLinePointsAndIds(mockDataset, threeTimestampTrack, false);
       expect(ids).to.deep.equal([5, 6, 6, 7]);
       expect(points).to.deep.equal(new Float32Array([5, 5, 5, 6, 6, 6, 6, 6, 6, 7, 7, 7]));
     });
 
     it("joins missing time steps when showDiscontinuities is false", () => {
-      const track = new Track(0, [0, 2, 4], [5, 7, 9], [5, 5, 5, 7, 7, 7, 9, 9, 9], []);
+      const track = createTrack([5, 7, 9], [0, 2, 4]);
       const { ids } = computeTrackLinePointsAndIds(mockDataset, track, false);
       // Line segments drawn from 5 -> 7 and 7 -> 9
       // prettier-ignore
@@ -410,7 +415,7 @@ describe("data_utils", () => {
     });
 
     it("creates breaks for missing time steps when showDiscontinuities is true", () => {
-      const track = new Track(0, [0, 2, 4], [5, 7, 9], [5, 5, 5, 7, 7, 7, 9, 9, 9], []);
+      const track = createTrack([5, 7, 9], [0, 2, 4]);
       const { ids } = computeTrackLinePointsAndIds(mockDataset, track, true);
       // No line segments between IDs
       // prettier-ignore
