@@ -48,10 +48,15 @@ import {
 } from "src/colorizer/utils/url_utils";
 import type { SerializedStoreData, SubscribableStore } from "src/state/types";
 import { setValueIfDefined } from "src/state/utils/data_validation";
-import { addDerivedStateSubscriber } from "src/state/utils/store_utils";
+import { addDerivedStateSubscriber, getLocalStorageItem } from "src/state/utils/store_utils";
 
 const DEFAULT_OUTLINE_PALETTE_KEY: (typeof DISPLAY_CATEGORICAL_PALETTE_KEYS)[number] = "neon_reordered";
 const DEFAULT_OUTLINE_PALETTE = KNOWN_CATEGORICAL_PALETTES.get(DEFAULT_OUTLINE_PALETTE_KEY)!;
+
+const enum LocalStorageKeys {
+  SHOW_LEGEND_EXPORT = "config-state-show-legend-in-export",
+  SHOW_HEADER_EXPORT = "config-state-show-header-in-export",
+}
 
 const OUT_OF_RANGE_DRAW_SETTINGS_DEFAULT: DrawSettings = {
   color: new Color(OUT_OF_RANGE_COLOR_DEFAULT),
@@ -255,8 +260,8 @@ export const createConfigSlice: StateCreator<ConfigSlice, [], [], ConfigSlice> =
   trackPathOverlayOpacity: 30,
   showScaleBar: true,
   showTimestamp: true,
-  showLegendDuringExport: true,
-  showHeaderDuringExport: true,
+  showLegendDuringExport: getLocalStorageItem(LocalStorageKeys.SHOW_LEGEND_EXPORT, true, (value) => !!value),
+  showHeaderDuringExport: getLocalStorageItem(LocalStorageKeys.SHOW_HEADER_EXPORT, true, (value) => !!value),
   outOfRangeDrawSettings: OUT_OF_RANGE_DRAW_SETTINGS_DEFAULT,
   outlierDrawSettings: OUTLIER_DRAW_SETTINGS_DEFAULT,
   outlineColor: new Color(OUTLINE_COLOR_DEFAULT),
@@ -312,8 +317,14 @@ export const createConfigSlice: StateCreator<ConfigSlice, [], [], ConfigSlice> =
     set({ trackPathOverlayOpacity: clamp(Math.round(trackPathOverlayOpacity), 0, 100) }),
   setShowScaleBar: (showScaleBar) => set({ showScaleBar }),
   setShowTimestamp: (showTimestamp) => set({ showTimestamp }),
-  setShowLegendDuringExport: (showLegendDuringExport) => set({ showLegendDuringExport }),
-  setShowHeaderDuringExport: (showHeaderDuringExport) => set({ showHeaderDuringExport }),
+  setShowLegendDuringExport: (showLegendDuringExport) => {
+    localStorage.setItem(LocalStorageKeys.SHOW_LEGEND_EXPORT, JSON.stringify(showLegendDuringExport));
+    set({ showLegendDuringExport });
+  },
+  setShowHeaderDuringExport: (showHeaderDuringExport) => {
+    localStorage.setItem(LocalStorageKeys.SHOW_HEADER_EXPORT, JSON.stringify(showHeaderDuringExport));
+    set({ showHeaderDuringExport });
+  },
   setOutOfRangeDrawSettings: (outOfRangeDrawSettings) => set({ outOfRangeDrawSettings }),
   setOutlierDrawSettings: (outlierDrawSettings) => set({ outlierDrawSettings }),
   setOutlineColor: (outlineColor) => set({ outlineColor }),

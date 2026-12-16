@@ -62,3 +62,19 @@ export const makeDebouncedCallback = <T extends (...args: any) => any>(
     }, debounceMs);
   };
 };
+
+export function getLocalStorageItem<T>(
+  key: string,
+  defaultValue: T,
+  validator: (value: any) => T | undefined = (value) => value
+): T {
+  const item = localStorage.getItem(key);
+  if (item !== null) {
+    const parsed = JSON.parse(item);
+    const validated = validator(parsed);
+    if (validated !== undefined) {
+      return validated;
+    }
+  }
+  return defaultValue;
+}

@@ -4,6 +4,7 @@ import React, { type ReactElement, useCallback, useContext, useEffect, useMemo, 
 import styled from "styled-components";
 import { Vector2 } from "three";
 import { clamp } from "three/src/math/MathUtils";
+import { useLocalStorage } from "usehooks-ts";
 
 import { ViewMode } from "src/colorizer";
 import type CanvasRecorder from "src/colorizer/recorders/CanvasRecorder";
@@ -44,6 +45,18 @@ const enum ExportHtmlIds {
   FPS_INPUT = "export-modal-fps-input",
   VIDEO_QUALITY_RADIO = "export-modal-video-quality-radio",
   IMAGE_FILENAME_INPUT = "export-modal-image-filename-input",
+}
+
+const enum ExportLocalStorageKeys {
+  FPS = "export-fps",
+  VIDEO_BITRATE = "export-video-bitrate",
+  RECORDING_MODE = "export-recording-mode",
+  DIMENSIONS_INPUT = "export-dimensions-input",
+  USE_VIEWPORT_SIZE = "export-use-viewport-size",
+  RANGE_MODE = "export-range-mode",
+  CUSTOM_MIN = "export-custom-range-min",
+  CUSTOM_MAX = "export-custom-range-max",
+  FRAME_INCREMENT = "export-frame-increment",
 }
 
 type ExportButtonProps = {
@@ -184,17 +197,23 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
   const [isRecording, _setIsRecording] = useState(false);
   const [isPlayingCloseAnimation, setIsPlayingCloseAnimation] = useState(false);
 
-  const [recordingMode, setRecordingMode] = useState(RecordingMode.SCREENSHOT);
+  const [recordingMode, setRecordingMode] = useLocalStorage(
+    ExportLocalStorageKeys.RECORDING_MODE,
+    RecordingMode.SCREENSHOT
+  );
   const recorder = useRef<CanvasRecorder | null>(null);
   const [errorText, setErrorText] = useState<null | string>(null);
 
   // TODO: Store these settings to local storage so they persist?
-  const [rangeMode, setRangeMode] = useState(RangeMode.ALL);
-  const [customMin, setCustomMin] = useState(0);
-  const [customMax, setCustomMax] = useState(props.totalFrames - 1);
+  const [rangeMode, setRangeMode] = useLocalStorage(ExportLocalStorageKeys.RANGE_MODE, RangeMode.ALL);
+  const [customMin, setCustomMin] = useLocalStorage(ExportLocalStorageKeys.CUSTOM_MIN, 0);
+  const [customMax, setCustomMax] = useLocalStorage(ExportLocalStorageKeys.CUSTOM_MAX, props.totalFrames - 1);
 
-  const [useCurrentViewportSize, setUseCurrentViewportSize] = useState(true);
-  const [dimensionsInput, setDimensionsInput] = useState([1, 1]);
+  const [useCurrentViewportSize, setUseCurrentViewportSize] = useLocalStorage(
+    ExportLocalStorageKeys.USE_VIEWPORT_SIZE,
+    true
+  );
+  const [dimensionsInput, setDimensionsInput] = useLocalStorage(ExportLocalStorageKeys.DIMENSIONS_INPUT, [1, 1]);
   const [aspectRatio, setAspectRatio] = useState<number | null>(dimensionsInput[0] / dimensionsInput[1]);
   const pixelRatio = getPixelRatio();
 
@@ -242,9 +261,12 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
 
   const [imagePrefix, setImagePrefix] = useState(defaultImagePrefix);
   const [useDefaultImagePrefix, setUseDefaultImagePrefix] = useState(true);
-  const [frameIncrement, setFrameIncrement] = useState(1);
-  const [fps, setFps] = useState(12);
-  const [videoBitsPerSecond, setVideoBitsPerSecond] = useState(VideoBitrate.MEDIUM);
+  const [frameIncrement, setFrameIncrement] = useLocalStorage(ExportLocalStorageKeys.FRAME_INCREMENT, 1);
+  const [fps, setFps] = useLocalStorage(ExportLocalStorageKeys.FPS, 12);
+  const [videoBitsPerSecond, setVideoBitsPerSecond] = useLocalStorage(
+    ExportLocalStorageKeys.VIDEO_BITRATE,
+    VideoBitrate.HIGH
+  );
 
   const [percentComplete, setPercentComplete] = useState(0);
 
@@ -269,6 +291,14 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
     syncViewportSize();
   }, [isModalOpen, syncViewportSize]);
 
+  // Clamp frame range selection on modal open
+  useEffect(() => {
+    if (isModalOpen) {
+      setCustomMax((value) => clamp(value, 0, props.totalFrames - 1));
+      setCustomMin((value) => clamp(value, 0, props.totalFrames - 1));
+    }
+  }, [isModalOpen, props.totalFrames]);
+
   // Override setIsLoadModalOpen to store the current frame whenever the modal opens.
   // This is so we can reset to it when the modal is closed.
   const setIsModalOpen = (isOpen: boolean): void => {
@@ -285,9 +315,14 @@ export default function Export(inputProps: ExportButtonProps): ReactElement {
     _setIsRecording(isRecording);
   };
 
-  // If dataset changes, update the max range field with the total frames.
+  // If dataset changes while custom range is not set, update the max range
+  // field with the total frames.
+  const rangeModeRef = useRef(rangeMode);
+  rangeModeRef.current = rangeMode;
   useEffect(() => {
-    setCustomMax(props.totalFrames - 1);
+    if (rangeModeRef.current === RangeMode.ALL) {
+      setCustomMax(props.totalFrames - 1);
+    }
   }, [props.totalFrames]);
 
   const getImagePrefix = (): string => {
