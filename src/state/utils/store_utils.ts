@@ -69,7 +69,7 @@ export function getLocalStorageItem<T>(
   validator: (value: any) => T | undefined = (value) => value
 ): T {
   const item = localStorage.getItem(key);
-  if (item) {
+  if (item !== null) {
     const parsed = JSON.parse(item);
     const validated = validator(parsed);
     if (validated !== undefined) {
