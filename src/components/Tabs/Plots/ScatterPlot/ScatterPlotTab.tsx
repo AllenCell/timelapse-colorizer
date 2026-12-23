@@ -727,7 +727,7 @@ export default memo(function ScatterPlotTab(props: ScatterPlotTabProps): ReactEl
             >
               <FlexRowAlignCenter $gap={6}>
                 <SelectionDropdown
-                  label={"Y axis"}
+                  label="Y axis"
                   hideLabel={true}
                   disabled={syncYAxisFeatureKey}
                   selected={yAxisFeatureKey || ""}
@@ -783,7 +783,7 @@ export default memo(function ScatterPlotTab(props: ScatterPlotTabProps): ReactEl
           <AxisDropdownContainer style={{ paddingRight: "40px", width: "fit-content" }}>
             <FlexRowAlignCenter $gap={6}>
               <SelectionDropdown
-                label={"X axis"}
+                label="X axis"
                 hideLabel={true}
                 disabled={syncXAxisFeatureKey}
                 selected={xAxisFeatureKey || ""}
