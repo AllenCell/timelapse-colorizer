@@ -136,7 +136,7 @@ export default function ObjectSettings(): ReactElement {
         {!disableColorTracksByGroup && (
           <SettingsItem label={colorTracksByGroupLabel} htmlFor={ObjectSettingsHtmlIds.GROUP_TRACK_COLORS_CHECKBOX}>
             <Tooltip
-              title={"No lineage data was provided in the dataset."}
+              title="No lineage data was provided in the dataset."
               open={disableColorTracksByGroup ? undefined : false}
             >
               <div style={{ width: "fit-content", height: "fit-content", paddingTop: 2 }}>
@@ -215,7 +215,7 @@ export default function ObjectSettings(): ReactElement {
           value={objectOpacity}
           onChange={setObjectOpacity}
           disabled={!showSegmentations}
-          sliderWidth={"220px"}
+          sliderWidth="220px"
         />
       </SettingsContainer>
     </ToggleCollapse>

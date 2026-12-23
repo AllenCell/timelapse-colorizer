@@ -11,7 +11,7 @@ export default function CentroidsToggleButton(): ReactElement {
 
   const configMenuContents = (
     <div style={{ marginBottom: "14px" }}>
-      <CentroidInnerSettings idPrefix={"centroids-toggle-"} sliderWidth="220px" />
+      <CentroidInnerSettings idPrefix="centroids-toggle-" sliderWidth="220px" />
     </div>
   );
 

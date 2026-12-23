@@ -193,7 +193,7 @@ export default memo(function CorrelationPlotTab(props: CorrelationPlotTabProps):
             placeholder="Add features"
             options={featureOptions}
             value={sortedSelectedFeatures}
-            maxTagCount={"responsive"}
+            maxTagCount="responsive"
             onClear={() => setSelectedFeatures([])}
             disabled={!inputDataset}
             onSelect={(value) => {

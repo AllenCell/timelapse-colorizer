@@ -33,11 +33,11 @@ export default function ScatterplotToolbar(props: ScatterplotToolbarProps): Reac
     <FlexRowAlignCenter style={{ height: "fit-content" }} $gap={4}>
       <div style={{ marginRight: "2px" }}>
         <SelectionDropdown
-          label={"Show objects from"}
+          label="Show objects from"
           hideLabel={true}
           selected={scatterRangeType}
           items={PLOT_RANGE_SELECT_ITEMS}
-          controlWidth={"130px"}
+          controlWidth="130px"
           onChange={(value) => setRangeType(value)}
           showSelectedItemTooltip={false}
         ></SelectionDropdown>
@@ -51,21 +51,21 @@ export default function ScatterplotToolbar(props: ScatterplotToolbarProps): Reac
 
       <StyledVerticalRule style={{ height: 24, margin: "0 4px" }} />
 
-      <Tooltip title={"Reset zoom"} placement="top" trigger={["hover", "focus"]}>
+      <Tooltip title="Reset zoom" placement="top" trigger={["hover", "focus"]}>
         <IconButton onClick={props.onClickResetZoom} type="link">
           <ResetViewIconSVG />
           <VisuallyHidden>Reset zoom</VisuallyHidden>
         </IconButton>
       </Tooltip>
 
-      <Tooltip title={"Download current scatterplot as CSV"} placement="top" trigger={["hover", "focus"]}>
+      <Tooltip title="Download current scatterplot as CSV" placement="top" trigger={["hover", "focus"]}>
         <IconButton onClick={props.onClickDownloadCsv} type="link">
           <DownloadOutlined />
           <VisuallyHidden>Download current scatterplot as CSV</VisuallyHidden>
         </IconButton>
       </Tooltip>
 
-      <Tooltip title={"Clear tracks"} placement="top" trigger={["hover", "focus"]}>
+      <Tooltip title="Clear tracks" placement="top" trigger={["hover", "focus"]}>
         <IconButton onClick={props.onClickClearTracks} type="link" disabled={!hasTracks}>
           <DeleteOutlined />
           <VisuallyHidden>Clear tracks</VisuallyHidden>

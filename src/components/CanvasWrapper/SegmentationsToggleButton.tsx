@@ -21,10 +21,10 @@ export default function SegmentationsToggleButton(): ReactElement {
       <SettingsContainer labelWidth="65px" style={{ width: "260px" }}>
         <OpacitySlider
           id={SegmentationsToggleButtonHtmlIds.OPACITY_SLIDER}
-          type={"segmentation"}
+          type="segmentation"
           value={objectOpacity}
           onChange={setObjectOpacity}
-          sliderWidth={"100%"}
+          sliderWidth="100%"
         />
       </SettingsContainer>
     </div>

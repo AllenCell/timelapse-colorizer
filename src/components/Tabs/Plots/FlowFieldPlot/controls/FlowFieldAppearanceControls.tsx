@@ -45,7 +45,7 @@ export default function FlowFieldAppearanceControls(props: FlowFieldAppearanceCo
   const configMenuContents = (
     <SettingsContainer labelWidth="140px">
       <SettingsItem
-        label={"Cone size"}
+        label="Cone size"
         htmlFor={FlowFieldAppearanceControlsHtmlIds.CONE_SIZE_SLIDER}
         style={{ marginBottom: 6 }}
       >
