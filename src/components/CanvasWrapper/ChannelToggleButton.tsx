@@ -71,10 +71,7 @@ export default function ChannelToggleButton(): ReactElement {
                 <Checkbox
                   id={id}
                   checked={channelVisibility[index]}
-                  onChange={(e) => {
-                    updateChannelSettings(index, { visible: e.target.checked });
-                  }}
-                  style={{ padding: "2px 0" }}
+                  onChange={(e) => updateChannelSettings(index, { visible: e.target.checked })}
                 ></Checkbox>
                 <WrappedColorPicker
                   value={threeToAntColorWithAlpha(channelSettings[index].color, channelSettings[index].opacity)}
@@ -84,8 +81,8 @@ export default function ChannelToggleButton(): ReactElement {
                   }}
                   presets={DEFAULT_OUTLINE_COLOR_PRESETS}
                 />
-                <label htmlFor={id} style={{ verticalAlign: "middle", cursor: "pointer" }}>
-                  <span>{channel.name}</span>
+                <label htmlFor={id} style={{ cursor: "pointer" }}>
+                  {channel.name}
                 </label>
               </FlexRowAlignCenter>
             );
