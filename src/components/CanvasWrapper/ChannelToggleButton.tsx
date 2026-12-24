@@ -84,7 +84,7 @@ export default function ChannelToggleButton(): ReactElement {
                   }}
                   presets={DEFAULT_OUTLINE_COLOR_PRESETS}
                 />
-                <label htmlFor={id} style={{ verticalAlign: "middle" }}>
+                <label htmlFor={id} style={{ verticalAlign: "middle", cursor: "pointer" }}>
                   <span>{channel.name}</span>
                 </label>
               </FlexRowAlignCenter>
