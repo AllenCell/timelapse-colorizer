@@ -3,10 +3,13 @@ import React, { type ReactElement, type ReactNode, useRef } from "react";
 
 import { ToggleButtonWithConfig } from "src/components/Buttons/ToggleButtonWithConfig";
 import ShortcutTooltipHint from "src/components/Display/ShortcutTooltipHint";
+import WrappedColorPicker from "src/components/Inputs/WrappedColorPicker";
 import { SettingsContainer, SettingsItem } from "src/components/SettingsContainer";
+import { DEFAULT_OUTLINE_COLOR_PRESETS } from "src/components/Tabs/Settings";
 import { SHORTCUT_KEYS } from "src/constants";
 import { useViewerStateStore } from "src/state";
-import { FlexRow } from "src/styles/utils";
+import { FlexColumn, FlexRow, FlexRowAlignCenter } from "src/styles/utils";
+import { antToThreeColor, threeToAntColorWithAlpha } from "src/utils/color_utils";
 import { formatQuantityString } from "src/utils/formatting";
 
 const enum ChannelToggleButtonHtmlIds {
@@ -56,22 +59,38 @@ export default function ChannelToggleButton(): ReactElement {
         labelStyle={{ marginBottom: "auto" }}
         htmlFor={ChannelToggleButtonHtmlIds.CHANNEL_CHECKBOXES}
       >
-        <div style={{ paddingLeft: "6px" }} id={ChannelToggleButtonHtmlIds.CHANNEL_CHECKBOXES}>
+        <FlexColumn
+          style={{ paddingLeft: "6px", alignItems: "start" }}
+          id={ChannelToggleButtonHtmlIds.CHANNEL_CHECKBOXES}
+          $gap={6}
+        >
           {(channelData ?? []).map((channel, index) => {
+            const id = `${ChannelToggleButtonHtmlIds.CHANNEL_CHECKBOXES}-${index}`;
             return (
-              <Checkbox
-                key={`channel-checkbox-${index}`}
-                checked={channelVisibility[index]}
-                onChange={(e) => {
-                  updateChannelSettings(index, { visible: e.target.checked });
-                }}
-                style={{ padding: "2px 0" }}
-              >
-                <span>{channel.name}</span>
-              </Checkbox>
+              <FlexRowAlignCenter key={`channel-checkbox-${index}`} $gap={6}>
+                <Checkbox
+                  id={id}
+                  checked={channelVisibility[index]}
+                  onChange={(e) => {
+                    updateChannelSettings(index, { visible: e.target.checked });
+                  }}
+                  style={{ padding: "2px 0" }}
+                ></Checkbox>
+                <WrappedColorPicker
+                  value={threeToAntColorWithAlpha(channelSettings[index].color, channelSettings[index].opacity)}
+                  onChange={(antColor) => {
+                    const { color, alpha } = antToThreeColor(antColor);
+                    updateChannelSettings(index, { color, opacity: alpha });
+                  }}
+                  presets={DEFAULT_OUTLINE_COLOR_PRESETS}
+                />
+                <label htmlFor={id} style={{ verticalAlign: "middle" }}>
+                  <span>{channel.name}</span>
+                </label>
+              </FlexRowAlignCenter>
             );
           })}
-        </div>
+        </FlexColumn>
       </SettingsItem>
     </SettingsContainer>
   );
